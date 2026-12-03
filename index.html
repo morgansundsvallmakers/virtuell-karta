@@ -1,9 +1,9 @@
 <!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Virtuell karta</title><style>
 *{box-sizing:border-box}body{margin:0;background:#202830;color:white;font:14px system-ui}canvas{display:block;touch-action:none}#panel{position:fixed;top:8px;left:8px;right:8px;max-width:620px;background:#18212aeb;padding:8px;border-radius:10px;z-index:2}button,a,label{font:inherit}button,.file,a{display:inline-block;padding:8px;margin:2px;border-radius:6px;border:1px solid #71808e;background:#344351;color:#fff;text-decoration:none;cursor:pointer}button,#pad,.file{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}#pad{position:fixed;bottom:max(15px,env(safe-area-inset-bottom));left:15px;display:grid;grid-template-columns:repeat(3,55px);z-index:2;touch-action:none}#pad button{height:52px;font-size:23px;touch-action:none}#status{padding:4px;overflow-wrap:anywhere}#hint{font-size:12px}input[type=file]{display:none}
-</style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script></head><body>
-<div id="panel"><label class="file" for="file">Importera GLB</label><input id="file" type="file" accept=".glb,model/gltf-binary"><button id="local">Senaste värld</button><button id="walk">Gå omkring</button><button id="overview">Översikt</button><button id="reset">Startposition</button><label style="display:inline-flex;align-items:center;gap:6px;padding:4px">Ljusstyrka <input id="brightness" type="range" min="0.5" max="3" step="0.1" value="1.5"></label><div id="status">Läs in en GLB-värld.</div><details><summary>Hjälp</summary><div id="hint">WASD/pilar och mus. Klicka i vyn för muslås, Esc frigör musen. På mobil: dra i vyn för att titta och håll pilknapparna för att gå. I översikten: dra för att rotera, zooma med hjul eller två fingrar.</div></details></div>
+#actions{position:fixed;bottom:max(15px,env(safe-area-inset-bottom));right:15px;z-index:2;display:flex;gap:6px}#actions button{height:52px;touch-action:none}button{-webkit-touch-callout:none;user-select:none} </style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script></head><body>
+<div id="panel"><label class="file" for="file">Importera GLB</label><input id="file" type="file" accept=".glb,model/gltf-binary"><button id="local">Senaste värld</button><button id="walk">Gå omkring</button><button id="overview">Översikt</button><button id="reset">Startposition</button><label style="display:inline-flex;align-items:center;gap:6px;padding:4px">Ljusstyrka <input id="brightness" type="range" min="0.5" max="3" step="0.1" value="1.5"></label><div id="status">Läs in en GLB-värld.</div><details><summary>Hjälp</summary><div id="hint">WASD/pilar och mus. Håll Shift för att springa, mellanslag för att hoppa. Klicka i vyn för muslås, Esc frigör musen. På mobil: dra i vyn för att titta och håll pilknapparna för att gå. I översikten: dra för att rotera, zooma med hjul eller två fingrar.</div></details></div>
 <div id="pad"><span></span><button data-key="KeyW">↑</button><span></span><button data-key="KeyA">←</button><button data-key="KeyS">↓</button><button data-key="KeyD">→</button></div>
-<script type="module">
+<div id="actions"><button data-key="ShiftLeft">Spring</button><button data-key="Space">Hoppa</button></div><script type="module">
 import * as THREE from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';import {OrbitControls} from 'three/addons/controls/OrbitControls.js';import {Octree} from 'three/addons/math/Octree.js';import {Capsule} from 'three/addons/math/Capsule.js';
 const $=id=>document.getElementById(id),status=t=>$('status').textContent=t;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xa6b1bc);const ambient=new THREE.AmbientLight(0xffffff,1.5);scene.add(ambient);const hemi=new THREE.HemisphereLight(0xffffff,0xcac5bb,1.5);scene.add(hemi);const sun=new THREE.DirectionalLight(0xffffff,2);sun.position.set(6,12,4);scene.add(sun);sun.intensity=1;
@@ -11,8 +11,8 @@ const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.03,1000);cam
 const canvas=renderer.domElement,orbit=new OrbitControls(camera,canvas);orbit.enabled=false;orbit.enableDamping=true;
 let world=null,tree=null,bounds=null,spawn=new THREE.Vector3(),mode='walk',yaw=0,pitch=0,vy=0,grounded=false,roofs=[];
 const radius=.19,eye=1.7,player=new Capsule(new THREE.Vector3(0,radius,0),new THREE.Vector3(0,eye-radius,0),radius);
-const keys=new Set();function setMode(m){mode=m;orbit.enabled=m==='overview';$('pad').style.display=m==='walk'?'grid':'none';keys.clear();for(const o of roofs)o.visible=m==='walk';}
-function reset(){if(!world)return;vy=0;grounded=false;yaw=0;pitch=0;player.start.copy(spawn).add(new THREE.Vector3(0,radius-eye,0));player.end.copy(spawn).add(new THREE.Vector3(0,-radius,0));camera.position.copy(spawn);camera.rotation.set(0,0,0,'YXZ');}
+let jumpQueued=false;const keys=new Set();function setMode(m){mode=m;orbit.enabled=m==='overview';$('pad').style.display=m==='walk'?'grid':'none';$('actions').style.display=m==='walk'?'flex':'none';keys.clear();jumpQueued=false;for(const o of roofs)o.visible=m==='walk';}
+function reset(){if(!world)return;vy=0;grounded=false;jumpQueued=false;yaw=0;pitch=0;player.start.copy(spawn).add(new THREE.Vector3(0,radius-eye,0));player.end.copy(spawn).add(new THREE.Vector3(0,-radius,0));camera.position.copy(spawn);camera.rotation.set(0,0,0,'YXZ');}
 function walk(){if(!world)return;setMode('walk');reset();}
 function overview(){if(!world)return;document.exitPointerLock?.();setMode('overview');const c=bounds.getCenter(new THREE.Vector3()),d=Math.max(3,bounds.getSize(new THREE.Vector3()).length());camera.position.copy(c).add(new THREE.Vector3(d*.4,d*.8,d*.5));orbit.target.copy(c);orbit.update();}
 $('walk').onclick=walk;$('overview').onclick=overview;$('reset').onclick=()=>mode==='walk'?reset():overview();
@@ -22,9 +22,49 @@ async function db(){return new Promise((ok,no)=>{const q=indexedDB.open('virtual
 async function save(data){const d=await db();await new Promise((ok,no)=>{const t=d.transaction('world','readwrite');t.objectStore('world').put(data,'latest');t.oncomplete=ok;t.onerror=()=>no(t.error);});d.close();}
 async function latest(){try{const d=await db();const b=await new Promise((ok,no)=>{const q=d.transaction('world').objectStore('world').get('latest');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);});d.close();if(!b)throw Error('Ingen sparad värld ännu.');await load(b);}catch(e){status(e.message);}}
 $('local').onclick=latest;$('file').onchange=async()=>{try{const f=$('file').files[0];if(!f)return;const b=await f.arrayBuffer();await load(b);try{await save(b);}catch{status('Världen är inläst men kunde inte sparas lokalt.');}}catch(e){status('Importfel: '+e.message);}finally{$('file').value='';}};
-const moveKeys=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];addEventListener('keydown',e=>{if(mode==='walk'&&!(e.target instanceof HTMLInputElement)&&moveKeys.includes(e.code)){e.preventDefault();keys.add(e.code);}});addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>keys.clear());$('pad').oncontextmenu=e=>e.preventDefault();$('pad').onselectstart=e=>e.preventDefault();for(const b of document.querySelectorAll('[data-key]')){b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(b.dataset.key);};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys.delete(b.dataset.key);}
+const moveKeys=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight','Space'];addEventListener('keydown',e=>{if(mode==='walk'&&!(e.target instanceof HTMLInputElement)&&moveKeys.includes(e.code)){e.preventDefault();if(e.code==='Space'&&!e.repeat)jumpQueued=true;keys.add(e.code);}});addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>{keys.clear();jumpQueued=false;});$('pad').oncontextmenu=e=>e.preventDefault();$('pad').onselectstart=e=>e.preventDefault();for(const b of document.querySelectorAll('[data-key]')){b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(b.dataset.key);if(b.dataset.key==='Space')jumpQueued=true;};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys.delete(b.dataset.key);}
 function look(dx,dy){yaw-=dx*.003;pitch=THREE.MathUtils.clamp(pitch-dy*.003,-1.45,1.45);camera.rotation.set(pitch,yaw,0,'YXZ');}
 let drag=null;canvas.addEventListener('pointerdown',e=>{if(mode!=='walk'||!world)return;if(e.pointerType==='mouse'&&canvas.requestPointerLock){try{canvas.requestPointerLock()?.catch?.(()=>{});}catch{}}else{drag={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);}});canvas.addEventListener('pointermove',e=>{if(mode==='walk'&&drag?.id===e.pointerId){look(e.clientX-drag.x,e.clientY-drag.y);drag.x=e.clientX;drag.y=e.clientY;}});canvas.addEventListener('pointerup',()=>drag=null);canvas.addEventListener('pointercancel',()=>drag=null);document.addEventListener('mousemove',e=>{if(mode==='walk'&&document.pointerLockElement===canvas)look(e.movementX,e.movementY);});
-function step(dt){const f=Number(keys.has('KeyW')||keys.has('ArrowUp'))-Number(keys.has('KeyS')||keys.has('ArrowDown')),s=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft')),n=Math.hypot(f,s)||1;vy=Math.max(-20,vy-12*dt);const delta=new THREE.Vector3((s*Math.cos(yaw)-f*Math.sin(yaw))*1.6*dt/n,vy*dt,(-s*Math.sin(yaw)-f*Math.cos(yaw))*1.6*dt/n);player.translate(delta);grounded=false;for(let i=0;i<4;i++){const hit=tree.capsuleIntersect(player);if(!hit)break;player.translate(hit.normal.clone().multiplyScalar(hit.depth));if(hit.normal.y>.5){grounded=true;if(vy<0)vy=0;}if(hit.normal.y<-.5&&vy>0)vy=0;}camera.position.copy(player.end).add(new THREE.Vector3(0,radius,0));if(camera.position.y<bounds.min.y-5)reset();}
-let last=performance.now();renderer.setAnimationLoop(now=>{const dt=Math.min(.05,(now-last)/1000);last=now;if(world&&mode==='walk'){for(let i=0;i<4;i++)step(dt/4);}else if(mode==='overview')orbit.update();renderer.render(scene,camera);});addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});if(new URLSearchParams(location.search).has('local'))latest();
+// Keep the narrow player capsule for existing doorways. Explicit step-up
+// rather than increasing radius (which would block narrow openings).
+const STEP_HEIGHT=.30, WALK_SPEED=2.2, RUN_SPEED=4.8, GRAVITY=12, JUMP_SPEED=3.6;
+const up=new THREE.Vector3(0,1,0);
+function resolveCapsule(c){let floor=false,ceiling=false;for(let i=0;i<8;i++){const hit=tree.capsuleIntersect(c);if(!hit||hit.depth<1e-8)break;const normal=hit.normal;if(normal.y>.55)floor=true;if(normal.y<-.55)ceiling=true;c.translate(normal.clone().multiplyScalar(hit.depth+1e-7));}return {floor,ceiling};}
+function step(dt){
+ const f=Number(keys.has('KeyW')||keys.has('ArrowUp'))-Number(keys.has('KeyS')||keys.has('ArrowDown'));
+ const s=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'));
+ const n=Math.hypot(f,s)||1, speed=keys.has('ShiftLeft')||keys.has('ShiftRight')?RUN_SPEED:WALK_SPEED;
+ const horizontal=new THREE.Vector3((s*Math.cos(yaw)-f*Math.sin(yaw))*speed*dt/n,0,(-s*Math.sin(yaw)-f*Math.cos(yaw))*speed*dt/n);
+ const wasGrounded=grounded;
+ if(jumpQueued&&grounded){vy=JUMP_SPEED;grounded=false;}
+ jumpQueued=false;
+ const canStep=wasGrounded&&vy<=0;
+ // Compare ordinary horizontal motion with a raised, swept step candidate.
+ const before=player.clone();
+ player.translate(horizontal);resolveCapsule(player);
+ if(canStep&&horizontal.lengthSq()>1e-10){
+   const progress=c=>c.start.clone().sub(before.start).dot(horizontal)/horizontal.lengthSq();
+   if(progress(player)<.80){
+     const trial=before.clone();let clear=true;
+     for(let i=0;i<6;i++){trial.translate(up.clone().multiplyScalar(STEP_HEIGHT/6));if(tree.capsuleIntersect(trial)){clear=false;break;}}
+     if(clear){
+       trial.translate(horizontal);
+       resolveCapsule(trial);
+       if(progress(trial)>.90){
+         // Lower incrementally, allowing contact only with a walkable surface.
+         let landed=false;
+         for(let i=0;i<24;i++){trial.translate(up.clone().multiplyScalar(-.015));const hit=tree.capsuleIntersect(trial);if(hit){const r=resolveCapsule(trial);landed=r.floor;break;}}
+         const rise=trial.start.y-before.start.y;
+         if(landed&&rise>=-.06&&rise<=STEP_HEIGHT+.01&&progress(trial)>progress(player)+.05){player.copy(trial);}
+       }
+     }
+   }
+ }
+ vy=Math.max(-20,vy-GRAVITY*dt);
+ player.translate(up.clone().multiplyScalar(vy*dt));const contact=resolveCapsule(player);grounded=contact.floor&&vy<=0;
+ if(grounded||contact.ceiling&&vy>0)vy=0;
+ camera.position.copy(player.end).addScaledVector(up,radius);
+ if(camera.position.y<bounds.min.y-5)reset();
+}
+let last=performance.now();renderer.setAnimationLoop(now=>{const dt=Math.min(.05,(now-last)/1000);last=now;if(world&&mode==='walk'){for(let i=0;i<8;i++)step(dt/8);}else if(mode==='overview')orbit.update();renderer.render(scene,camera);});addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});if(new URLSearchParams(location.search).has('local'))latest();
 </script></body></html>
