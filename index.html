@@ -1,12 +1,50 @@
 <!doctype html>
-<html lang="sv">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Virtuell karta</title>
-</head>
-<body>
-  <h1>Virtuell karta</h1>
-  <p>En utforskbar tredimensionell miljö under utveckling.</p>
-</body>
-</html>
+<html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Virtuell karta</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#222;color:white;font:15px system-ui}canvas{display:block;touch-action:none}#panel{position:fixed;top:10px;left:10px;max-width:calc(100% - 20px);background:#18212aeb;padding:12px;border-radius:10px;z-index:2}button,input{font:inherit}button{padding:9px;margin:3px;cursor:pointer}label{display:inline-block;margin:4px}input{width:75px}#pad{position:fixed;bottom:15px;left:15px;display:grid;grid-template-columns:repeat(3,55px);z-index:2;touch-action:none}#pad button{height:50px;user-select:none;touch-action:none}#info{font-size:13px;max-width:340px}summary{cursor:pointer}
+</style></head><body>
+<div id="panel"><strong>Virtuell karta – provrum</strong><br><button id="walk">Gå omkring</button><button id="overview">Översikt</button><button id="reset">Startposition</button><div id="info">WASD / pilar för rörelse. Klicka i vyn för musstyrning, Esc frigör musen. På pekskärm: dra för att titta och använd pilarna.</div>
+<details><summary>Rummets mått (meter)</summary><div id="fields"></div><button id="build">Bygg om</button><small id="error"></small></details></div>
+<div id="pad"><span></span><button data-key="KeyW">↑</button><span></span><button data-key="KeyA">←</button><button data-key="KeyS">↓</button><button data-key="KeyD">→</button></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js';
+const $=id=>document.getElementById(id);
+const defaults={width:2.22,depth:4.5,corridor:2.45,door:.92,height:2.7,doorHeight:2.1,wall:.15,eye:1.7};
+const labels={width:'Bredd',depth:'Djup',corridor:'Korridor',door:'Dörröppning',height:'Takhöjd',doorHeight:'Dörrhöjd',wall:'Vägg',eye:'Ögonhöjd'};
+let p={...defaults};
+for(const [k,v] of Object.entries(p)){const l=document.createElement('label');l.textContent=labels[k]+' ';const i=document.createElement('input');i.type='number';i.step='.01';i.min='.01';i.value=v;i.id='dim-'+k;l.append(i);$('fields').append(l);}
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9caab5);
+const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.03,100);camera.rotation.order='YXZ';
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));document.body.append(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x777777,2));const light=new THREE.DirectionalLight(0xffffff,2);light.position.set(3,8,2);scene.add(light);
+let group=new THREE.Group(), roofs=[],walls=[], mode='walk', yaw=0,pitch=0;scene.add(group);
+const mat=(color)=>new THREE.MeshStandardMaterial({color,roughness:.85});
+const wallMat=mat(0xece9df), floorMat=mat(0xb9afa0), hallMat=mat(0xb98c62), roofMat=mat(0xf5f5f2), trim=mat(0x746451);
+function box(x,y,z,w,h,d,m,solid=false){if(w<=0||h<=0||d<=0)return;const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);mesh.position.set(x,y,z);group.add(mesh);if(solid)walls.push({x,z,w,d});return mesh;}
+function build(){for(const c of group.children)c.geometry.dispose();group.clear();walls=[];roofs=[];const {width:w,depth:d,corridor:c,door:o,height:h,doorHeight:dh,wall:t}=p;const span=Math.max(8,w+2*t), hallZ=d/2+t+c/2;
+box(0,-.05,0,w,.1,d,floorMat);box(0,-.05,hallZ,span,.1,c+2*t,hallMat);
+box(-w/2-t/2,h/2,0,t,h,d+2*t,wallMat,true);box(w/2+t/2,h/2,0,t,h,d+2*t,wallMat,true);box(0,h/2,-d/2-t/2,w,h,t,wallMat,true);
+const z=d/2+t/2, segment=(w-o)/2;
+box(-(w+o)/4,h/2,z,segment,h,t,wallMat,true);box((w+o)/4,h/2,z,segment,h,t,wallMat,true);box(0,(h+dh)/2,z,o,h-dh,t,wallMat);
+box(0,.01,z,o,.02,t,trim);
+box(0,h/2,d/2+t+c+t/2,span,h,t,wallMat,true);
+for(const s of [-1,1]){box(s*(span/2+t/2),h/2,hallZ,t,h,c+2*t,wallMat,true);const len=(span-w-2*t)/2;box(s*(span+w+2*t)/4,h/2,z,len,h,t,wallMat,true);}
+roofs.push(box(0,h+.04,0,w+2*t,.08,d+2*t,roofMat),box(0,h+.04,hallZ,span+2*t,.08,c+2*t,roofMat));
+reset();}
+function reset(){yaw=Math.PI;pitch=0;if(mode==='walk'){camera.position.set(0,p.eye,-p.depth/3);camera.rotation.set(0,yaw,0,'YXZ');}else overview();}
+function overview(){mode='overview';document.exitPointerLock?.();for(const r of roofs)r.visible=false;camera.position.set(7,11,11);camera.lookAt(0,0,p.depth/3);}
+function walk(){mode='walk';for(const r of roofs)r.visible=true;reset();}
+$('walk').onclick=walk;$('overview').onclick=overview;$('reset').onclick=reset;
+$('build').onclick=()=>{const n=Object.fromEntries(Object.keys(p).map(k=>[k,Number($('dim-'+k).value)]));if(Object.values(n).some(v=>!Number.isFinite(v)||v<=0||v>50)||n.door>=n.width||n.door<.45||n.eye>=n.doorHeight||n.doorHeight>=n.height||n.width<.6||n.depth<.6||n.corridor<.6){$('error').textContent=' Kontrollera måtten.';return;}p=n;$('error').textContent='';build();if(mode==='overview')overview();};
+const keys=new Set();const moveKeys=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];addEventListener('keydown',e=>{if(e.target instanceof HTMLInputElement)return;if(moveKeys.includes(e.code)){e.preventDefault();keys.add(e.code);}});addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>keys.clear());
+for(const b of document.querySelectorAll('[data-key]')){b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(b.dataset.key);};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys.delete(b.dataset.key);}
+function look(dx,dy){yaw-=dx*.003;pitch=THREE.MathUtils.clamp(pitch-dy*.003,-1.45,1.45);camera.rotation.set(pitch,yaw,0,'YXZ');}
+const canvas=renderer.domElement;let drag=null;
+canvas.addEventListener('pointerdown',e=>{if(mode!=='walk')return;if(e.pointerType==='mouse'&&canvas.requestPointerLock){try{const result=canvas.requestPointerLock();result?.catch?.(()=>{});}catch{} }else{drag={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);}});
+canvas.addEventListener('pointermove',e=>{if(mode==='walk'&&drag?.id===e.pointerId){look(e.clientX-drag.x,e.clientY-drag.y);drag.x=e.clientX;drag.y=e.clientY;}});
+canvas.addEventListener('pointerup',()=>drag=null);canvas.addEventListener('pointercancel',()=>drag=null);
+document.addEventListener('mousemove',e=>{if(mode==='walk'&&document.pointerLockElement===canvas)look(e.movementX,e.movementY);});
+function allowed(x,z){const r=.20;return !walls.some(b=>Math.abs(x-b.x)<b.w/2+r&&Math.abs(z-b.z)<b.d/2+r);}
+let last=performance.now();function frame(now){const dt=Math.min(.04,(now-last)/1000);last=now;if(mode==='walk'){let f=Number(keys.has('KeyW')||keys.has('ArrowUp'))-Number(keys.has('KeyS')||keys.has('ArrowDown')),s=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'));const norm=Math.hypot(f,s)||1;f/=norm;s/=norm;const dx=(s*Math.cos(yaw)-f*Math.sin(yaw))*1.6*dt,dz=(-s*Math.sin(yaw)-f*Math.cos(yaw))*1.6*dt;const v=camera.position;if(allowed(v.x+dx,v.z))v.x+=dx;if(allowed(v.x,v.z+dz))v.z+=dz;}renderer.render(scene,camera);requestAnimationFrame(frame);}
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});build();requestAnimationFrame(frame);
+</script></body></html>
