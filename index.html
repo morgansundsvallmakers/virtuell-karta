@@ -22,7 +22,7 @@ const detached=nextDoors.map(d=>({node:d.node,parent:d.node.parent}));
 for(const d of detached)d.parent.remove(d.node);
 let oct;try{oct=new Octree().fromGraphNode(g);}finally{for(const d of detached)d.parent.add(d.node);}
 g.updateMatrixWorld(true);let start=null;g.traverse(o=>{if(!start&&Array.isArray(o.userData.spawn)&&o.userData.spawn.length===3&&o.userData.spawn.every(Number.isFinite)){start=new THREE.Vector3(...o.userData.spawn);o.updateWorldMatrix(true,false);start.applyMatrix4(o.matrixWorld);}});if(!start){const c=b.getCenter(new THREE.Vector3());start=new THREE.Vector3(c.x,b.min.y+eye+.12,c.z);}
-if(world){scene.remove(world);world.traverse(o=>{if(o.isMesh){o.geometry.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material]){m.map?.dispose();m.dispose();}}});}world=g;tree=oct;doors=nextDoors;for(const d of doors)refreshDoor(d);bounds=b;spawn.copy(start);roofs=[];g.traverse(o=>{if(o.userData.kind==='roof'||o.name==='roof')roofs.push(o);});scene.add(g);walk();$('doorAction').style.display=doors.length?'':'none';status('Värld inläst (dörrstöd v2). '+(doors.length?doors.length+' rörlig dörr. ':'')+(roofs.length?'Tak döljs i översikten.':'Översikten visar hela modellen.')+(start?'':'')+'');}
+if(world){scene.remove(world);world.traverse(o=>{if(o.isMesh){o.geometry.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material]){m.map?.dispose();m.dispose();}}});}world=g;tree=oct;doors=nextDoors;for(const d of doors)refreshDoor(d);bounds=b;spawn.copy(start);roofs=[];g.traverse(o=>{if(o.userData.kind==='roof'||o.name==='roof')roofs.push(o);});scene.add(g);walk();$('doorAction').style.display=doors.length?'':'none';status('Värld inläst (dörrstöd v3). '+(doors.length?doors.length+' rörlig dörr. ':'')+(roofs.length?'Tak döljs i översikten.':'Översikten visar hela modellen.')+(start?'':'')+'');}
 async function db(){return new Promise((ok,no)=>{const q=indexedDB.open('virtual-worlds',1);q.onupgradeneeded=()=>q.result.createObjectStore('world');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);});}
 async function save(data){const d=await db();await new Promise((ok,no)=>{const t=d.transaction('world','readwrite');t.objectStore('world').put(data,'latest');t.oncomplete=ok;t.onerror=()=>no(t.error);});d.close();}
 async function latest(){try{const d=await db();const b=await new Promise((ok,no)=>{const q=d.transaction('world').objectStore('world').get('latest');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);});d.close();if(!b)throw Error('Ingen sparad värld ännu.');await load(b);}catch(e){status(e.message);}}
@@ -64,7 +64,26 @@ function toggleDoor(){
   if(hit.distance<=d.range)selected=d;
   break;
  }
- if(!selected){status('Ingen dörr i sikte inom räckhåll. Gå närmare och rikta blicken mot dörrbladet.');return;}
+ // An open leaf can be beside the doorway. Test the original closed
+ // leaf's bounding volume in its closed pose without changing the model.
+ if(!selected){
+  let nearest=Infinity;
+  for(const d of doors){
+   if(Math.abs(d.angle-d.closed)<1e-5 && d.target===d.closed)continue;
+   const u=d.node.userData;
+   const w=Number(u.doorWidthM),h=Number(u.doorHeightM);
+   if(!(w>0&&h>0))continue;
+   const closedMatrix=new THREE.Matrix4().compose(d.node.position,d.base.clone().multiply(new THREE.Quaternion().setFromAxisAngle(doorAxis,d.closed)),d.node.scale);
+   if(d.node.parent)closedMatrix.premultiply(d.node.parent.matrixWorld);
+   const ray=doorRay.ray.clone().applyMatrix4(closedMatrix.clone().invert());
+   const box=new THREE.Box3(new THREE.Vector3(-.06,0,-.10),new THREE.Vector3(w+.06,h+.06,.10));
+   const p=ray.intersectBox(box,new THREE.Vector3());
+   if(!p)continue;
+   const dist=p.applyMatrix4(closedMatrix).distanceTo(doorRay.ray.origin);
+   if(dist<=d.range&&dist<nearest&&(!hits.length||dist<=hits[0].distance+.03)){selected=d;nearest=dist;}
+  }
+ }
+ if(!selected){status('Ingen dörr inom räckhåll. Sikta på dörrbladet eller den öppna dörröppningen.');return;}
  selected.target=selected.target===selected.closed?selected.open:selected.closed;
  status(selected.target===selected.open?'Öppnar dörr…':'Stänger dörr…');
 }
