@@ -1,5 +1,5 @@
-// Dröm-makerspace v1 — coordinates in metres, +Y up, +Z south.
-// Run with Node: node worlds/build-makerspace.mjs > worlds/makerspace.gltf
+// Dröm-makerspace v2 — coordinates in metres, +Y up, +Z south.
+// Run with Node: node worlds/build-makerspace.mjs > worlds/makerspace-v2.gltf
 export function buildMakerspace(){
  const nodes=[], meshes=[], materials=[], accessors=[], bufferViews=[], chunks=[];
  let bytes=0;
@@ -24,7 +24,14 @@ export function buildMakerspace(){
  const i=add(new Uint16Array(idx),34963,'SCALAR',36,[0],[23]);
  const mats={};
  function mat(name,c,alpha=1){const m={name,pbrMetallicRoughness:{baseColorFactor:[...c,alpha],metallicFactor:0,roughnessFactor:.8}};if(alpha<1){m.alphaMode='BLEND';m.doubleSided=true;}const mi=materials.push(m)-1;return mats[name]=meshes.push({name,primitives:[{attributes:{POSITION:p,NORMAL:n},indices:i,material:mi}]})-1;}
- mat('Plaster',[.79,.80,.77]);mat('Brick',[.52,.23,.13]);mat('Concrete',[.48,.49,.48]);mat('Clean floor',[.63,.69,.72]);mat('Oak floor',[.66,.47,.28]);mat('Corridor',[.71,.70,.65]);mat('Roof',[.25,.29,.31]);mat('Glass',[.48,.77,.88],.31);mat('Frame',[.17,.23,.26]);mat('Door',[.30,.42,.49]);mat('Handle',[.77,.78,.76]);mat('Grass',[.28,.43,.22]);mat('Paving',[.55,.55,.49]);mat('Timber',[.60,.40,.22]);mat('White',[.88,.89,.84]);mat('Sign',[.08,.12,.15]);
+ mat('Plaster',[0.6866853,0.6307571,0.5271151]);mat('Brick',[.52,.23,.13]);mat('Concrete',[0.184475,0.1980693,0.2086369]);mat('Clean floor',[0.2622507,0.3613068,0.3762621]);mat('Oak floor',[0.456411,0.2663556,0.1195384]);mat('Corridor',[0.2663556,0.2581829,0.2269659]);mat('Roof',[.25,.29,.31]);mat('Glass',[.48,.77,.88],.31);mat('Frame',[0.0356013,0.0561285,0.0684782]);mat('Door',[0.0595112,0.1195384,0.1470273]);mat('Handle',[.77,.78,.76]);mat('Grass',[.28,.43,.22]);mat('Paving',[.55,.55,.49]);mat('Timber',[.60,.40,.22]);mat('White',[.88,.89,.84]);mat('Sign',[.08,.12,.15]);mat('Skirting',[0.0908417,0.093059,0.0802198]);mat('Ceiling',[0.8879231,0.8796224,0.8307699]);mat('Accent',[0.4677838,0.1529262,0.0409152]);
+ // Roof: dark exterior, light underside, same geometry and collision.
+ const roofTopIndices=new Uint16Array(idx.filter((_,k)=>Math.floor(k/6)!==3));
+ const roofBottomIndices=new Uint16Array(idx.slice(18,24));
+ const roofOther=add(roofTopIndices,34963,'SCALAR',roofTopIndices.length);
+ const roofBottom=add(roofBottomIndices,34963,'SCALAR',roofBottomIndices.length);
+ meshes[mats.Roof].primitives[0].indices=roofOther;
+ meshes[mats.Roof].primitives.push({attributes:{POSITION:p,NORMAL:n},indices:roofBottom,material:meshes[mats.Ceiling].primitives[0].material});
  const roots=[];
  function node(o,parent){const id=nodes.push(o)-1;if(parent==null)roots.push(id);else(nodes[parent].children??=[]).push(id);return id;}
  function box(name,x,y,z,w,h,d,m,parent,extras){if(Math.min(w,h,d)<=0)return;return node({name,mesh:mats[m],translation:[x,y,z],scale:[w,h,d],...(extras?{extras}:{})},parent);}
@@ -46,12 +53,21 @@ export function buildMakerspace(){
  const port=(a,b,name)=>({a,b,type:'port',name});
  const gap=(a,b)=>({a,b,type:'gap'});
  const qY=a=>[0,Math.sin(a/2),0,Math.cos(a/2)];
- function wall(axis,fixed,a,b,height,ops=[],outside=false){
-  const t=outside ? .30 : .15;const material=outside?'Brick':'Plaster';
+ function wall(axis,fixed,a,b,height,ops=[],outside=false,accent=false){
+  const t=outside ? .30 : .15;const material=outside?'Brick':accent?'Accent':'Plaster';
   const seg=(lo,hi,y0,y1,m=material,th=t)=>{
    if(hi-lo<.001||y1-y0<.001)return;
    if(axis==='x')box('Vägg', (lo+hi)/2,(y0+y1)/2,fixed,hi-lo,y1-y0,th,m);
    else box('Vägg',fixed,(y0+y1)/2,(lo+hi)/2,th,y1-y0,hi-lo,m);
+   if(y0===0&&y1>=.12&&m===material){
+    // 10 cm high, 1 cm deep per face; exterior walls only on interior face.
+    const sides=outside?[fixed===0?1:-1]:[-1,1];
+    for(const side of sides){
+     const offset=side*(th/2+.005);
+     if(axis==='x')box('Golvsockel',(lo+hi)/2,.05,fixed+offset,hi-lo,.10,.01,'Skirting');
+     else box('Golvsockel',fixed+offset,.05,(lo+hi)/2,.01,.10,hi-lo,'Skirting');
+    }
+   }
   };
   let cur=a;
   for(const o of ops.sort((a,b)=>a.a-b.a)){
@@ -91,7 +107,7 @@ export function buildMakerspace(){
  wall('x',24,9,32,3.2,[win(10,15),door(17.25,18.75,'Huvudentré',90),win(20.7,23.3),win(25,31)],true);
  // West wing partitions and direct corridor access.
  wall('z',9,0,24,4.5,[door(4,5.25,'Träverkstad',-90),door(10.5,11.75,'Metallverkstad',-90),door(16,17.25,'CNC och laser',-90)]);
- wall('x',8,0,9,4.5);wall('x',15,0,9,4.5);
+ wall('x',8,0,9,4.5);wall('x',15,0,9,4.5,[],false,true);
  wall('x',20,0,9,4.5,[door(5.5,6.75,'Materialförråd',-90)]);
  // North wing and continuous north circulation.
  wall('z',17,0,6,3.2);wall('z',24,0,6,3.2);
@@ -105,7 +121,7 @@ export function buildMakerspace(){
  // to the training room through its west wall; use a west entry instead.
  // South rooms.
  wall('x',20,9,22,3.2,[door(11.5,12.75,'Fikarum',-90),gap(17.15,18.85),door(20.5,21.55,'WC',-90)]);
- wall('z',16,20,24,3.2);wall('z',20,20,24,3.2,[door(22.5,23.55,'Kontor',90)]);
+ wall('z',16,20,24,3.2,[],false,true);wall('z',20,20,24,3.2,[door(22.5,23.55,'Kontor',90)]);
  wall('x',22,20,22,3.2);wall('z',22,20,24,3.2);
  wall('z',24,20,24,3.2,[door(21,22.25,'Utbildning',90)]);
  // Inner courtyard glazing.
@@ -147,6 +163,6 @@ export function buildMakerspace(){
  const bin=new Uint8Array(bytes);let offset=0;for(const c of chunks){bin.set(c,offset);offset+=c.length;}
  const chars='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';let encoded='';
  for(let k=0;k<bin.length;k+=3){const v=(bin[k]<<16)|((bin[k+1]||0)<<8)|(bin[k+2]||0);encoded+=chars[(v>>18)&63]+chars[(v>>12)&63]+(k+1<bin.length?chars[(v>>6)&63]:'=')+(k+2<bin.length?chars[v&63]:'=');}
- return {asset:{version:'2.0',generator:'Virtuell karta – Dröm-makerspace v1'},scene:0,scenes:[{name:'Dröm-makerspace',nodes:roots}],nodes,meshes,materials,accessors,bufferViews,buffers:[{byteLength:bytes,uri:'data:application/octet-stream;base64,'+encoded}]};
+ return {asset:{version:'2.0',generator:'Virtuell karta – Dröm-makerspace v2'},scene:0,scenes:[{name:'Dröm-makerspace',nodes:roots}],nodes,meshes,materials,accessors,bufferViews,buffers:[{byteLength:bytes,uri:'data:application/octet-stream;base64,'+encoded}]};
 }
 if(typeof process!=='undefined'&&process.argv[1]?.endsWith('build-makerspace.mjs'))console.log(JSON.stringify(buildMakerspace()));
