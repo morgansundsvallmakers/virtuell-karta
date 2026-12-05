@@ -1,5 +1,5 @@
-// Dröm-makerspace v3 — coordinates in metres, +Y up, +Z south.
-// Run with Node: node worlds/build-makerspace.mjs > worlds/makerspace-v3.gltf
+// Dröm-makerspace v4 — coordinates in metres, +Y up, +Z south.
+// Run with Node: node worlds/build-makerspace.mjs > worlds/makerspace-v4.gltf
 export function buildMakerspace(){
  const nodes=[], meshes=[], materials=[], accessors=[], bufferViews=[], chunks=[];
  let bytes=0;
@@ -32,9 +32,49 @@ export function buildMakerspace(){
  const roofBottom=add(roofBottomIndices,34963,'SCALAR',roofBottomIndices.length);
  meshes[mats.Roof].primitives[0].indices=roofOther;
  meshes[mats.Roof].primitives.push({attributes:{POSITION:p,NORMAL:n},indices:roofBottom,material:meshes[mats.Ceiling].primitives[0].material});
+
+ // Deterministic seamless procedural RGB PNG textures, embedded in glTF.
+ const images=[],textures=[],samplers=[{magFilter:9729,minFilter:9987,wrapS:10497,wrapT:10497}];
+ const b64=a=>{const chars='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';let out='';for(let k=0;k<a.length;k+=3){const v=(a[k]<<16)|((a[k+1]||0)<<8)|(a[k+2]||0);out+=chars[v>>18]+chars[(v>>12)&63]+(k+1<a.length?chars[(v>>6)&63]:'=')+(k+2<a.length?chars[v&63]:'=');}return out;};
+ const u32=n=>[(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255];
+ function png(w,h,pixel){
+  const raw=[];for(let y=0;y<h;y++){raw.push(0);for(let x=0;x<w;x++)raw.push(...pixel(x,y).map(v=>Math.max(0,Math.min(255,Math.round(v)))));}
+  const z=[120,1];for(let i=0;i<raw.length;i+=65535){const len=Math.min(65535,raw.length-i);z.push(i+len===raw.length?1:0,len&255,len>>8,~len&255,(~len>>8)&255);for(let j=0;j<len;j++)z.push(raw[i+j]);}
+  let a=1,b=0;for(const v of raw){a=(a+v)%65521;b=(b+a)%65521;}z.push(...u32((b<<16)|a));
+  function chunk(name,data){const arr=[...name].map(x=>x.charCodeAt(0)).concat(data);let crc=-1;for(const v of arr){crc^=v;for(let j=0;j<8;j++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}return [...u32(data.length),...arr,...u32(~crc)];}
+  return new Uint8Array([137,80,78,71,13,10,26,10,...chunk('IHDR',[...u32(w),...u32(h),8,2,0,0,0]),...chunk('IDAT',z),...chunk('IEND',[])]);
+ }
+ const N=64,noise=(x,y)=>{let v=Math.imul(x+101,374761393)^Math.imul(y+71,668265263);v=Math.imul(v^(v>>>13),1274126177);return ((v^(v>>>16))>>>0)/4294967295-.5;};
+ const wave=(x,y)=>Math.sin(x*Math.PI*2/N)*Math.sin(y*Math.PI*4/N);
+ function tex(name,base,period,fn){
+  const image=images.push({name,uri:'data:image/png;base64,'+b64(png(N,N,(x,y)=>{const d=fn(x,y);return base.map(v=>v+d);}))})-1;
+  const t=textures.push({sampler:0,source:image})-1;
+  const m=materials[meshes[mats[name]].primitives[0].material];m.pbrMetallicRoughness.baseColorFactor=[1,1,1,1];m.pbrMetallicRoughness.baseColorTexture={index:t};periods[name]=period;
+ }
+ const periods={};
+ tex('Corridor',[125,120,110],[.45,.45],(x,y)=>noise(x,y)*27+wave(x,y)*5+(noise(x+31,y+17)>.43?18:0));
+ tex('Concrete',[117,121,123],[1.2,1.2],(x,y)=>noise(x,y)*16+wave(x,y)*12+Math.cos((x+y)*Math.PI*2/N)*5);
+ tex('Clean floor',[139,154,154],[.6,.6],(x,y)=>noise(x,y)*15+wave(x,y)*4);
+ tex('Plaster',[211,204,190],[.16,.16],(x,y)=>noise(x,y)*5+((x%4===0)?-5:1)+((y%4===0)?-4:1));
+ tex('Accent',[182,109,57],[.16,.16],(x,y)=>noise(x,y)*5+(x%4===0?-5:1));
+ tex('Oak floor',[174,135,94],[1.2,.6],(x,y)=>{const row=Math.floor(y/16),seam=y%16===0||((x+row*16)%64===0);return seam?-43:Math.sin(y*1.6+Math.sin(x*Math.PI*2/N)*2)*7+noise(x,y)*5+noise(row,3)*18;});
+ tex('Ceiling',[234,233,226],[1.2,.6],(x,y)=>x===0||y===0?-39:noise(x,y)*5);
+ mat('Fixture frame',[.25,.27,.28]);mat('Fixture light',[.9,.9,.85]);materials[meshes[mats['Fixture light']].primitives[0].material].emissiveFactor=[.8,.8,.75];
  const roots=[];
  function node(o,parent){const id=nodes.push(o)-1;if(parent==null)roots.push(id);else(nodes[parent].children??=[]).push(id);return id;}
- function box(name,x,y,z,w,h,d,m,parent,extras){if(Math.min(w,h,d)<=0)return;return node({name,mesh:mats[m],translation:[x,y,z],scale:[w,h,d],...(extras?{extras}:{})},parent);}
+ function box(name,x,y,z,w,h,d,m,parent,extras){
+  if(Math.min(w,h,d)<=0)return;
+  let mesh=mats[m];const period=periods[m]||(m==='Roof'?periods.Ceiling:null);
+  if(period){
+   // Project each face in metres, not normalized box coordinates. Preserve existing positions/normals.
+   const uv=[];for(let j=0;j<24;j++){const f=Math.floor(j/4),px=pos[j*3]*w+x,py=pos[j*3+1]*h+y,pz=pos[j*3+2]*d+z;
+    uv.push((f<2?pz:px)/period[0],(f===2||f===3?pz:py)/period[1]);}
+   const a=add(new Float32Array(uv),34962,'VEC2',24);
+   const primitives=meshes[mesh].primitives.map(p=>({...p,attributes:{...p.attributes,TEXCOORD_0:a}}));
+   mesh=meshes.push({name:m+' metric UV',primitives})-1;
+  }
+  return node({name,mesh,translation:[x,y,z],scale:[w,h,d],...(extras?{extras}:{})},parent);
+ }
  function slab(name,x,z,w,d,m,top=0){box(name,x+w/2,top-.10,z+d/2,w,.20,d,m);}
  const rooms=[
  ['Träverkstad',0,0,9,8,'Concrete',4.5],['Metallverkstad',0,8,9,7,'Concrete',4.5],['CNC och laser',0,15,9,5,'Concrete',4.5],['Materialförråd',0,20,9,4,'Concrete',4.5],
@@ -46,6 +86,15 @@ export function buildMakerspace(){
  slab('Mark',-8,-8,48,40,'Grass',-.035);
  slab('Innergård',11,8,11,10,'Paving',0);
  for(const [name,x,z,w,d,m,h] of rooms){slab(name+' golv',x,z,w,d,m);box('roof',x+w/2,h+.10,z+d/2,w,.20,d,'Roof',null,{kind:'roof'});}
+ // Flush-looking fixtures with a shallow frame; hide them together with roofs.
+ for(const [name,x,z,w,d,m,h] of rooms){
+  const nx=Math.max(1,Math.floor(w/3)),nz=Math.max(1,Math.floor(d/3));
+  for(let ix=0;ix<nx;ix++)for(let iz=0;iz<nz;iz++){
+   const xx=x+w*(ix+.5)/nx,zz=z+d*(iz+.5)/nz,wide=w>=d;
+   box('Takarmatur ram',xx,h-.025,zz,wide?1.22:.62,.05,wide?.62:1.22,'Fixture frame',null,{kind:'roof'});
+   box('Takarmatur ljusyta',xx,h-.052,zz,wide?1.16:.56,.009,wide?.56:1.16,'Fixture light',null,{kind:'roof'});
+  }
+ }
  slab('Entréplats',14,24,8,5,'Paving',0);slab('Lastgård',-5,0,5,24,'Paving',0);slab('Norra gångvägen',0,-2,32,2,'Paving',0);slab('Östra gångvägen',32,0,2,24,'Paving',0);
  const openings=[];
  const door=(a,b,name,swing=90)=>({a,b,type:'door',name,swing});
@@ -163,6 +212,6 @@ export function buildMakerspace(){
  const bin=new Uint8Array(bytes);let offset=0;for(const c of chunks){bin.set(c,offset);offset+=c.length;}
  const chars='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';let encoded='';
  for(let k=0;k<bin.length;k+=3){const v=(bin[k]<<16)|((bin[k+1]||0)<<8)|(bin[k+2]||0);encoded+=chars[(v>>18)&63]+chars[(v>>12)&63]+(k+1<bin.length?chars[(v>>6)&63]:'=')+(k+2<bin.length?chars[v&63]:'=');}
- return {asset:{version:'2.0',generator:'Virtuell karta – Dröm-makerspace v3'},scene:0,scenes:[{name:'Dröm-makerspace',nodes:roots}],nodes,meshes,materials,accessors,bufferViews,buffers:[{byteLength:bytes,uri:'data:application/octet-stream;base64,'+encoded}]};
+ return {asset:{version:'2.0',generator:'Virtuell karta – Dröm-makerspace v4'},scene:0,scenes:[{name:'Dröm-makerspace',nodes:roots}],nodes,meshes,materials,images,textures,samplers,accessors,bufferViews,buffers:[{byteLength:bytes,uri:'data:application/octet-stream;base64,'+encoded}]};
 }
 if(typeof process!=='undefined'&&process.argv[1]?.endsWith('build-makerspace.mjs'))console.log(JSON.stringify(buildMakerspace()));
