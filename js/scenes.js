@@ -1,7 +1,7 @@
 // scenes subsystem. Dependencies are supplied by main.js through ctx.
 export function init(ctx){
 // The demo has its own persistent scene. Never change the private "latest" world.
-const DEMO_SCENE='demo-makerspace',DEMO_ASSET='demo-makerspace-v2';
+const DEMO_SCENE='demo-makerspace',DEMO_ASSET='demo-makerspace-v3';
 async function latest(){
  const data=await ctx.getRecord('world','latest');
  if(!data)throw Error('Ingen sparad egen värld ännu.');
@@ -11,7 +11,7 @@ async function demo(){
  await ctx.libraryReady;
  let base=ctx.models.get(DEMO_ASSET);
  if(!base){
-  const res=await fetch('./worlds/makerspace-v2.gltf');
+  const res=await fetch('./worlds/makerspace-v3.gltf');
   if(!res.ok)throw Error('Demovärlden kunde inte hämtas ('+res.status+').');
   const data=await res.arrayBuffer();
   base={id:DEMO_ASSET,name:'Demo',kind:'world',data};
@@ -25,7 +25,7 @@ async function demo(){
  ctx.sceneRecord.baseId=base.id;
  for(const rec of ctx.sceneRecord.objects||[])await ctx.makeInstance(rec);
  await persist();ctx.refreshModels();
- ctx.status('Demo v2 – din lokala demoscen. Egna världar påverkas inte.');
+ ctx.status('Demo v3 – din lokala demoscen. Egna världar påverkas inte.');
 }
 ctx.$('local').onclick=()=>ctx.guard(latest);
 ctx.$('demo').onclick=()=>ctx.guard(demo);
