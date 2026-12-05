@@ -1,0 +1,152 @@
+// Dröm-makerspace v1 — coordinates in metres, +Y up, +Z south.
+// Run with Node: node worlds/build-makerspace.mjs > worlds/makerspace.gltf
+export function buildMakerspace(){
+ const nodes=[], meshes=[], materials=[], accessors=[], bufferViews=[], chunks=[];
+ let bytes=0;
+ const add=(arr,target,type,count,min,max)=>{
+  const data=new Uint8Array(arr.buffer,arr.byteOffset,arr.byteLength);
+  const pad=(4-bytes%4)%4;if(pad){chunks.push(new Uint8Array(pad));bytes+=pad;}
+  const v=bufferViews.push({buffer:0,byteOffset:bytes,byteLength:data.length,target})-1;chunks.push(data);bytes+=data.length;
+  const a={bufferView:v,componentType:arr instanceof Uint16Array?5123:5126,count,type};if(min)a.min=min;if(max)a.max=max;return accessors.push(a)-1;
+ };
+ const pos=[],norm=[],idx=[];
+ // Each face is ordered counterclockwise as seen from outside.
+ for(const [n,u,v] of [
+ [[1,0,0],[0,1,0],[0,0,1]],[[-1,0,0],[0,1,0],[0,0,-1]],
+ [[0,1,0],[0,0,1],[1,0,0]],[[0,-1,0],[0,0,1],[-1,0,0]],
+ [[0,0,1],[1,0,0],[0,1,0]],[[0,0,-1],[-1,0,0],[0,1,0]]]){
+  const k=pos.length/3;
+  for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]]){pos.push(...n.map((c,i)=>(c+a*u[i]+b*v[i])/2));norm.push(...n);}
+  idx.push(k,k+1,k+2,k,k+2,k+3);
+ }
+ const p=add(new Float32Array(pos),34962,'VEC3',24,[-.5,-.5,-.5],[.5,.5,.5]);
+ const n=add(new Float32Array(norm),34962,'VEC3',24);
+ const i=add(new Uint16Array(idx),34963,'SCALAR',36,[0],[23]);
+ const mats={};
+ function mat(name,c,alpha=1){const m={name,pbrMetallicRoughness:{baseColorFactor:[...c,alpha],metallicFactor:0,roughnessFactor:.8}};if(alpha<1){m.alphaMode='BLEND';m.doubleSided=true;}const mi=materials.push(m)-1;return mats[name]=meshes.push({name,primitives:[{attributes:{POSITION:p,NORMAL:n},indices:i,material:mi}]})-1;}
+ mat('Plaster',[.79,.80,.77]);mat('Brick',[.52,.23,.13]);mat('Concrete',[.48,.49,.48]);mat('Clean floor',[.63,.69,.72]);mat('Oak floor',[.66,.47,.28]);mat('Corridor',[.71,.70,.65]);mat('Roof',[.25,.29,.31]);mat('Glass',[.48,.77,.88],.31);mat('Frame',[.17,.23,.26]);mat('Door',[.30,.42,.49]);mat('Handle',[.77,.78,.76]);mat('Grass',[.28,.43,.22]);mat('Paving',[.55,.55,.49]);mat('Timber',[.60,.40,.22]);mat('White',[.88,.89,.84]);mat('Sign',[.08,.12,.15]);
+ const roots=[];
+ function node(o,parent){const id=nodes.push(o)-1;if(parent==null)roots.push(id);else(nodes[parent].children??=[]).push(id);return id;}
+ function box(name,x,y,z,w,h,d,m,parent,extras){if(Math.min(w,h,d)<=0)return;return node({name,mesh:mats[m],translation:[x,y,z],scale:[w,h,d],...(extras?{extras}:{})},parent);}
+ function slab(name,x,z,w,d,m,top=0){box(name,x+w/2,top-.10,z+d/2,w,.20,d,m);}
+ const rooms=[
+ ['Träverkstad',0,0,9,8,'Concrete',4.5],['Metallverkstad',0,8,9,7,'Concrete',4.5],['CNC och laser',0,15,9,5,'Concrete',4.5],['Materialförråd',0,20,9,4,'Concrete',4.5],
+ ['Projektverkstad',9,0,8,6,'Concrete',3.2],['Projektförråd',17,0,7,6,'Concrete',3.2],['3D-skrivare',24,0,8,6,'Clean floor',3.2],
+ ['Elektronik',24,8,8,6,'Clean floor',3.2],['Textilverkstad',24,14,8,6,'Clean floor',3.2],['Utbildning',24,20,8,4,'Oak floor',3.2],
+ ['Fikarum',9,20,7,4,'Oak floor',3.2],['Entré',16,20,4,4,'Corridor',3.2],['WC',20,20,2,2,'Clean floor',3.2],['Kontor',20,22,2,2,'Oak floor',3.2],['Sydöstgång',22,20,2,4,'Corridor',3.2],
+ ['Nordgång',9,6,23,2,'Corridor',3.2],['Västgång',9,8,2,10,'Corridor',3.2],['Östgång',22,8,2,12,'Corridor',3.2],['Sydgång',9,18,13,2,'Corridor',3.2]];
+ // Ground is below the indoor finished floors, avoiding coplanar faces.
+ slab('Mark',-8,-8,48,40,'Grass',-.035);
+ slab('Innergård',11,8,11,10,'Paving',0);
+ for(const [name,x,z,w,d,m,h] of rooms){slab(name+' golv',x,z,w,d,m);box('roof',x+w/2,h+.10,z+d/2,w,.20,d,'Roof',null,{kind:'roof'});}
+ slab('Entréplats',14,24,8,5,'Paving',0);slab('Lastgård',-5,0,5,24,'Paving',0);slab('Norra gångvägen',0,-2,32,2,'Paving',0);slab('Östra gångvägen',32,0,2,24,'Paving',0);
+ const openings=[];
+ const door=(a,b,name,swing=90)=>({a,b,type:'door',name,swing});
+ const win=(a,b)=>({a,b,type:'window'});
+ const port=(a,b,name)=>({a,b,type:'port',name});
+ const gap=(a,b)=>({a,b,type:'gap'});
+ const qY=a=>[0,Math.sin(a/2),0,Math.cos(a/2)];
+ function wall(axis,fixed,a,b,height,ops=[],outside=false){
+  const t=outside ? .30 : .15;const material=outside?'Brick':'Plaster';
+  const seg=(lo,hi,y0,y1,m=material,th=t)=>{
+   if(hi-lo<.001||y1-y0<.001)return;
+   if(axis==='x')box('Vägg', (lo+hi)/2,(y0+y1)/2,fixed,hi-lo,y1-y0,th,m);
+   else box('Vägg',fixed,(y0+y1)/2,(lo+hi)/2,th,y1-y0,hi-lo,m);
+  };
+  let cur=a;
+  for(const o of ops.sort((a,b)=>a.a-b.a)){
+   if(o.a<cur-1e-6||o.b>b+1e-6)throw Error('Overlapping/out of range opening '+o.name);
+   seg(cur,o.a,0,height);cur=o.b;const w=o.b-o.a;
+   if(o.type==='gap')continue;
+   if(o.type==='window'){
+    const sill=.85,top=Math.min(height-.35,2.65);
+    seg(o.a,o.b,0,sill);seg(o.a,o.b,top,height);
+    seg(o.a,o.b,sill,top,'Glass',.018);
+    seg(o.a,o.a+.045,sill,top,'Frame');seg(o.b-.045,o.b,sill,top,'Frame');
+    seg(o.a,o.b,sill,sill+.045,'Frame');seg(o.a,o.b,top-.045,top,'Frame');
+    for(let j=1;j<Math.ceil(w/1.5);j++){const v=o.a+w*j/Math.ceil(w/1.5);seg(v-.025,v+.025,sill,top,'Frame');}
+   }else{
+    const top=o.type==='port'?3:2.15,fw=.045;
+    seg(o.a,o.b,top,height);seg(o.a,o.a+fw,0,top,'Frame');seg(o.b-fw,o.b,0,top,'Frame');seg(o.a,o.b,top-.04,top,'Frame');
+    const left=o.a+fw+.004,right=o.b-fw-.004,h=top-.055;
+    const angle=axis==='x'?0:-Math.PI/2;
+    const createLeaf=(hinge,width,rot,swing,label)=>{
+     const pivot=node({name:label,translation:axis==='x'?[hinge,.008,fixed]:[fixed,.008,hinge],rotation:qY(rot),extras:{type:'door',closedAngleDeg:0,openAngleDeg:swing,doorWidthM:width,doorHeightM:h,doorThicknessM:.045,interactionDistanceM:2.2,room:o.name}});
+     box('Dörrblad',width/2,h/2,0,width,h,.045,'Door',pivot);
+     for(const z of [-.043,.043])box('Handtag',width-.095,1.02,z,.115,.027,.035,'Handle',pivot);
+    };
+    if(o.type==='port'){const mid=(left+right)/2;createLeaf(left,mid-left-.008,angle,90,o.name+' A');createLeaf(right,right-mid-.008,angle+Math.PI,-90,o.name+' B');}
+    else createLeaf(left,right-left,angle,o.swing,o.name);
+    openings.push({axis,fixed,...o});
+   }
+  }
+  seg(cur,b,0,height);
+ }
+ // Outer envelope. Tall west wing and lower remainder.
+ wall('x',0,0,9,4.5,[win(1,7.8)],true);
+ wall('x',0,9,32,3.2,[win(10,15.8),win(18,23),win(25,31)],true);
+ wall('z',0,0,24,4.5,[port(1.7,4.7,'Träverkstad lastport'),port(10.2,13.2,'Metallverkstad lastport'),win(16,19),port(20.5,23.5,'Material lastport')],true);
+ wall('z',32,0,24,3.2,[win(1,5),door(6.45,7.55,'Östlig entré',-90),win(9,13),win(15,19),win(21,23)],true);
+ wall('x',24,0,9,4.5,[win(1,7)],true);
+ wall('x',24,9,32,3.2,[win(10,15),door(17.25,18.75,'Huvudentré',90),win(20.7,23.3),win(25,31)],true);
+ // West wing partitions and direct corridor access.
+ wall('z',9,0,24,4.5,[door(4,5.25,'Träverkstad',-90),door(10.5,11.75,'Metallverkstad',-90),door(16,17.25,'CNC och laser',-90)]);
+ wall('x',8,0,9,4.5);wall('x',15,0,9,4.5);
+ wall('x',20,0,9,4.5,[door(5.5,6.75,'Materialförråd',-90)]);
+ // North wing and continuous north circulation.
+ wall('z',17,0,6,3.2);wall('z',24,0,6,3.2);
+ wall('x',6,9,32,3.2,[door(12,13.25,'Projektverkstad',90),door(19.2,20.45,'Projektförråd',90),door(27,28.25,'3D-skrivare',90)]);
+ wall('x',8,24,32,3.2);
+ // East wing.
+ wall('z',24,8,20,3.2,[door(10,11.25,'Elektronik',90),door(16,17.25,'Textilverkstad',90)]);
+ wall('x',14,24,32,3.2);
+ wall('x',20,24,32,3.2);
+ // A corridor spur within the education frontage connects the east corridor
+ // to the training room through its west wall; use a west entry instead.
+ // South rooms.
+ wall('x',20,9,22,3.2,[door(11.5,12.75,'Fikarum',-90),gap(17.15,18.85),door(20.5,21.55,'WC',-90)]);
+ wall('z',16,20,24,3.2);wall('z',20,20,24,3.2,[door(22.5,23.55,'Kontor',90)]);
+ wall('x',22,20,22,3.2);wall('z',22,20,24,3.2);
+ wall('z',24,20,24,3.2,[door(21,22.25,'Utbildning',90)]);
+ // Inner courtyard glazing.
+ wall('x',8,11,22,3.2,[win(11.5,21.5)]);
+ wall('z',11,8,18,3.2,[win(8.5,11.5),door(12.2,13.6,'Innergård väst',90),win(14.2,17.5)]);
+ wall('z',22,8,18,3.2,[win(8.5,17.5)]);
+ wall('x',18,11,22,3.2,[win(11.5,15),door(15.7,17.3,'Innergård syd',90),win(18,21.5)]);
+ // Sign lettering generated as a compact 5x7 bitmap mesh on the wall.
+ const font={
+ A:['01110','10001','10001','11111','10001','10001','10001'],B:['11110','10001','10001','11110','10001','10001','11110'],C:['01111','10000','10000','10000','10000','10000','01111'],D:['11110','10001','10001','10001','10001','10001','11110'],E:['11111','10000','10000','11110','10000','10000','11111'],F:['11111','10000','10000','11110','10000','10000','10000'],G:['01111','10000','10000','10111','10001','10001','01111'],H:['10001','10001','10001','11111','10001','10001','10001'],I:['11111','00100','00100','00100','00100','00100','11111'],J:['00111','00010','00010','00010','10010','10010','01100'],K:['10001','10010','10100','11000','10100','10010','10001'],L:['10000','10000','10000','10000','10000','10000','11111'],M:['10001','11011','10101','10101','10001','10001','10001'],N:['10001','11001','10101','10011','10001','10001','10001'],O:['01110','10001','10001','10001','10001','10001','01110'],P:['11110','10001','10001','11110','10000','10000','10000'],Q:['01110','10001','10001','10001','10101','10010','01101'],R:['11110','10001','10001','11110','10100','10010','10001'],S:['01111','10000','10000','01110','00001','00001','11110'],T:['11111','00100','00100','00100','00100','00100','00100'],U:['10001','10001','10001','10001','10001','10001','01110'],V:['10001','10001','10001','10001','10001','01010','00100'],W:['10001','10001','10001','10101','10101','11011','10001'],X:['10001','10001','01010','00100','01010','10001','10001'],Y:['10001','10001','01010','00100','00100','00100','00100'],Z:['11111','00001','00010','00100','01000','10000','11111'],'3':['11110','00001','00001','01110','00001','00001','11110'],'-':['00000','00000','00000','11111','00000','00000','00000']};
+ font['Ä']=['01010','00000','01110','10001','11111','10001','10001'];font['Ö']=['01010','00000','01110','10001','10001','10001','01110'];font['Å']=['00100','01010','00100','01110','10001','11111','10001'];
+ function sign(label,x,z,rotation,y=2.40){
+  const unit=Math.min(.025,1.75/(label.length*6)),w=label.length*6*unit+.1;
+  const g=node({name:'Skylt '+label,translation:[x,y,z],rotation:qY(rotation)});
+  box('Skyltplatta',0,0,0,w,.23,.025,'Frame',g);
+  // One mesh per sign, not one draw call per pixel.
+  const verts=[],norms=[],indices=[];let cursor=-(label.length*6-1)*unit/2;
+  for(const ch of label.toUpperCase()){const f=font[ch];if(f)for(let r=0;r<7;r++)for(let c=0;c<5;c++)if(f[r][c]==='1'){
+   const xx=cursor+c*unit,yy=(3-r)*unit,sz=unit*.91/2,k=verts.length/3;
+   verts.push(xx-sz,yy-sz,.014,xx+sz,yy-sz,.014,xx+sz,yy+sz,.014,xx-sz,yy+sz,.014);
+   for(let j=0;j<4;j++)norms.push(0,0,1);indices.push(k,k+1,k+2,k,k+2,k+3);
+  }cursor+=6*unit;}
+  if(!verts.length)return;
+  const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];for(let j=0;j<verts.length;j++) {min[j%3]=Math.min(min[j%3],verts[j]);max[j%3]=Math.max(max[j%3],verts[j]);}
+  const a=add(new Float32Array(verts),34962,'VEC3',verts.length/3,min,max),b=add(new Float32Array(norms),34962,'VEC3',verts.length/3),c=add(new Uint16Array(indices),34963,'SCALAR',indices.length);
+  const mesh=meshes.push({name:label,primitives:[{attributes:{POSITION:a,NORMAL:b},indices:c,material:meshes[mats.White].primitives[0].material}]})-1;
+  node({name:'Text',mesh},g);
+ }
+ for(const o of openings){if(o.type!=='door'||o.name.includes('Innergård')||o.name.includes('entré'))continue;const mid=(o.a+o.b)/2;
+  // Signs face the public circulation side.
+  if(o.axis==='x'){const south=o.fixed===6;sign(o.name,mid,o.fixed+(south?.09:-.09),south?0:Math.PI);}
+  else {const east=o.fixed===9;sign(o.name,o.fixed+(east?.09:-.09),mid,east?Math.PI/2:-Math.PI/2);}
+ }
+ // Courtyard paving and fixed planters, no loose furniture yet.
+ for(const [x,z] of [[12.2,9.3],[20.8,9.3],[12.2,16.7],[20.8,16.7]]){
+  box('Planteringslåda',x,.26,z,1.05,.52,1.05,'Timber');box('Plantering',x,.53,z,.92,.035,.92,'Grass');
+ }
+ node({name:'Startposition',extras:{spawn:[18,1.7,22.6]}});
+ const bin=new Uint8Array(bytes);let offset=0;for(const c of chunks){bin.set(c,offset);offset+=c.length;}
+ const chars='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';let encoded='';
+ for(let k=0;k<bin.length;k+=3){const v=(bin[k]<<16)|((bin[k+1]||0)<<8)|(bin[k+2]||0);encoded+=chars[(v>>18)&63]+chars[(v>>12)&63]+(k+1<bin.length?chars[(v>>6)&63]:'=')+(k+2<bin.length?chars[v&63]:'=');}
+ return {asset:{version:'2.0',generator:'Virtuell karta – Dröm-makerspace v1'},scene:0,scenes:[{name:'Dröm-makerspace',nodes:roots}],nodes,meshes,materials,accessors,bufferViews,buffers:[{byteLength:bytes,uri:'data:application/octet-stream;base64,'+encoded}]};
+}
+if(typeof process!=='undefined'&&process.argv[1]?.endsWith('build-makerspace.mjs'))console.log(JSON.stringify(buildMakerspace()));
