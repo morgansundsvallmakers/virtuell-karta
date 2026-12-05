@@ -1,5 +1,5 @@
-// Dröm-makerspace v4 — coordinates in metres, +Y up, +Z south.
-// Run with Node: node worlds/build-makerspace.mjs > worlds/makerspace-v4.gltf
+// Dröm-makerspace v5 — coordinates in metres, +Y up, +Z south.
+// Run with Node: node worlds/build-makerspace.mjs > worlds/makerspace-v5.gltf
 export function buildMakerspace(){
  const nodes=[], meshes=[], materials=[], accessors=[], bufferViews=[], chunks=[];
  let bytes=0;
@@ -24,7 +24,7 @@ export function buildMakerspace(){
  const i=add(new Uint16Array(idx),34963,'SCALAR',36,[0],[23]);
  const mats={};
  function mat(name,c,alpha=1){const m={name,pbrMetallicRoughness:{baseColorFactor:[...c,alpha],metallicFactor:0,roughnessFactor:.8}};if(alpha<1){m.alphaMode='BLEND';m.doubleSided=true;}const mi=materials.push(m)-1;return mats[name]=meshes.push({name,primitives:[{attributes:{POSITION:p,NORMAL:n},indices:i,material:mi}]})-1;}
- mat('Plaster',[0.6866853,0.6307571,0.5271151]);mat('Brick',[.52,.23,.13]);mat('Concrete',[0.184475,0.1980693,0.2086369]);mat('Clean floor',[0.2622507,0.3613068,0.3762621]);mat('Oak floor',[0.456411,0.2663556,0.1195384]);mat('Corridor',[0.0512695,0.1094617,0.1384316]);mat('Roof',[.25,.29,.31]);mat('Glass',[.48,.77,.88],.31);mat('Frame',[0.0356013,0.0561285,0.0684782]);mat('Door',[0.0595112,0.1195384,0.1470273]);mat('Handle',[.77,.78,.76]);mat('Grass',[.28,.43,.22]);mat('Paving',[.55,.55,.49]);mat('Timber',[.60,.40,.22]);mat('White',[.88,.89,.84]);mat('Sign',[.08,.12,.15]);mat('Skirting',[0.0908417,0.093059,0.0802198]);mat('Ceiling',[0.8879231,0.8796224,0.8307699]);mat('Accent',[0.4677838,0.1529262,0.0409152]);
+ mat('Plaster',[0.6866853,0.6307571,0.5271151]);mat('Brick',[.52,.23,.13]);mat('Concrete',[0.184475,0.1980693,0.2086369]);mat('Clean floor',[0.2622507,0.3613068,0.3762621]);mat('Oak floor',[0.456411,0.2663556,0.1195384]);mat('Corridor',[0.0512695,0.1094617,0.1384316]);mat('Roof',[.25,.29,.31]);mat('Glass',[.48,.77,.88],.31);mat('Frame',[.78,.76,.70]);mat('Door',[.49,.47,.42]);mat('Handle',[.77,.78,.76]);mat('Grass',[.28,.43,.22]);mat('Paving',[.55,.55,.49]);mat('Timber',[.60,.40,.22]);mat('White',[.88,.89,.84]);mat('Sign',[.08,.12,.15]);mat('Skirting',[0.0908417,0.093059,0.0802198]);mat('Ceiling',[0.8879231,0.8796224,0.8307699]);mat('Accent',[0.4677838,0.1529262,0.0409152]);
  // Roof: dark exterior, light underside, same geometry and collision.
  const roofTopIndices=new Uint16Array(idx.filter((_,k)=>Math.floor(k/6)!==3));
  const roofBottomIndices=new Uint16Array(idx.slice(18,24));
@@ -52,17 +52,17 @@ export function buildMakerspace(){
   const m=materials[meshes[mats[name]].primitives[0].material];m.pbrMetallicRoughness.baseColorFactor=[1,1,1,1];m.pbrMetallicRoughness.baseColorTexture={index:t};periods[name]=period;
  }
  const periods={};
- tex('Corridor',[125,120,110],[.45,.45],(x,y)=>noise(x,y)*27+wave(x,y)*5+(noise(x+31,y+17)>.43?18:0));
+ tex('Corridor',[169,171,163],[.32,.32],(x,y)=>noise(x,y)*18+wave(x,y)*2);
  tex('Concrete',[117,121,123],[1.2,1.2],(x,y)=>noise(x,y)*16+wave(x,y)*12+Math.cos((x+y)*Math.PI*2/N)*5);
  tex('Clean floor',[139,154,154],[.6,.6],(x,y)=>noise(x,y)*15+wave(x,y)*4);
- tex('Plaster',[211,204,190],[.16,.16],(x,y)=>noise(x,y)*5+((x%4===0)?-5:1)+((y%4===0)?-4:1));
- tex('Accent',[182,109,57],[.16,.16],(x,y)=>noise(x,y)*5+(x%4===0?-5:1));
+ tex('Plaster',[195,193,184],[.16,.16],(x,y)=>noise(x,y)*6+(x%4===0?-8:2)+(y%4===0?-7:2));
+ tex('Accent',[161,106,81],[.16,.16],(x,y)=>noise(x,y)*7+(x%4===0?-9:2)+(y%4===0?-6:2));
  tex('Oak floor',[174,135,94],[1.2,.6],(x,y)=>{const row=Math.floor(y/16),seam=y%16===0||((x+row*16)%64===0);return seam?-43:Math.sin(y*1.6+Math.sin(x*Math.PI*2/N)*2)*7+noise(x,y)*5+noise(row,3)*18;});
  tex('Ceiling',[234,233,226],[1.2,.6],(x,y)=>x===0||y===0?-39:noise(x,y)*5);
- mat('Fixture frame',[.25,.27,.28]);mat('Fixture light',[.9,.9,.85]);materials[meshes[mats['Fixture light']].primitives[0].material].emissiveFactor=[.8,.8,.75];
+ mat('Floor band',[.13,.14,.13]);mat('Ceiling rail',[.10,.11,.10]);mat('Sign dark',[.035,.045,.045]);mat('Fixture frame',[.64,.64,.60]);mat('Fixture light',[.9,.9,.85]);materials[meshes[mats['Fixture light']].primitives[0].material].emissiveFactor=[.8,.8,.75];
  const roots=[];
  function node(o,parent){const id=nodes.push(o)-1;if(parent==null)roots.push(id);else(nodes[parent].children??=[]).push(id);return id;}
- function box(name,x,y,z,w,h,d,m,parent,extras){
+ function box(name,x,y,z,w,h,d,m,parent,extras,accentFace=null){
   if(Math.min(w,h,d)<=0)return;
   let mesh=mats[m];const period=periods[m]||(m==='Roof'?periods.Ceiling:null);
   if(period){
@@ -70,7 +70,13 @@ export function buildMakerspace(){
    const uv=[];for(let j=0;j<24;j++){const f=Math.floor(j/4),px=pos[j*3]*w+x,py=pos[j*3+1]*h+y,pz=pos[j*3+2]*d+z;
     uv.push((f<2?pz:px)/period[0],(f===2||f===3?pz:py)/period[1]);}
    const a=add(new Float32Array(uv),34962,'VEC2',24);
-   const primitives=meshes[mesh].primitives.map(p=>({...p,attributes:{...p.attributes,TEXCOORD_0:a}}));
+   let primitives=meshes[mesh].primitives.map(p=>({...p,attributes:{...p.attributes,TEXCOORD_0:a}}));
+   if(accentFace!==null){
+    const attrs={POSITION:p,NORMAL:n,TEXCOORD_0:a};
+    const side=add(new Uint16Array(idx.slice(accentFace*6,accentFace*6+6)),34963,'SCALAR',6);
+    const rest=add(new Uint16Array(idx.filter((_,k)=>Math.floor(k/6)!==accentFace)),34963,'SCALAR',30);
+    primitives=[{attributes:attrs,indices:rest,material:meshes[mats[m]].primitives[0].material},{attributes:attrs,indices:side,material:meshes[mats.Accent].primitives[0].material}];
+   }
    mesh=meshes.push({name:m+' metric UV',primitives})-1;
   }
   return node({name,mesh,translation:[x,y,z],scale:[w,h,d],...(extras?{extras}:{})},parent);
@@ -86,11 +92,25 @@ export function buildMakerspace(){
  slab('Mark',-8,-8,48,40,'Grass',-.035);
  slab('Innergård',11,8,11,10,'Paving',0);
  for(const [name,x,z,w,d,m,h] of rooms){slab(name+' golv',x,z,w,d,m);box('roof',x+w/2,h+.10,z+d/2,w,.20,d,'Roof',null,{kind:'roof'});}
+ // Transverse floor bands and longitudinal ceiling rails, independent of doors.
+ for(const [name,x,z,w,d,m,h] of rooms){
+  if(!name.endsWith('gång'))continue;
+  const wide=w>=d,L=wide?w:d;
+  for(let t=2.2;t<L-.6;t+=3.0){
+   box('Golvband',wide?x+t:x+w/2,.0005,wide?z+d/2:z+t,wide?.22:w-.17,.001,wide?d-.17:.22,'Floor band');
+  }
+  for(const off of [-.32,.32])box('Taklinje',wide?x+w/2:x+w/2+off,h-.006,wide?z+d/2+off:z+d/2,wide?w:.022,.012,wide?.022:d,'Ceiling rail',null,{kind:'roof'});
+ }
  // Flush-looking fixtures with a shallow frame; hide them together with roofs.
  for(const [name,x,z,w,d,m,h] of rooms){
   const nx=Math.max(1,Math.floor(w/3)),nz=Math.max(1,Math.floor(d/3));
   for(let ix=0;ix<nx;ix++)for(let iz=0;iz<nz;iz++){
-   const xx=x+w*(ix+.5)/nx,zz=z+d*(iz+.5)/nz,wide=w>=d;
+   const wide=w>=d;
+   let xx=x+w*(ix+.5)/nx,zz=z+d*(iz+.5)/nz;
+   if(name==='Nordgång')zz=z+.43;
+   if(name==='Sydgång')zz=z+d-.43;
+   if(name==='Västgång')xx=x+.43;
+   if(name==='Östgång'||name==='Sydöstgång')xx=x+w-.43;
    box('Takarmatur ram',xx,h-.025,zz,wide?1.22:.62,.05,wide?.62:1.22,'Fixture frame',null,{kind:'roof'});
    box('Takarmatur ljusyta',xx,h-.052,zz,wide?1.16:.56,.009,wide?.56:1.16,'Fixture light',null,{kind:'roof'});
   }
@@ -105,9 +125,17 @@ export function buildMakerspace(){
  function wall(axis,fixed,a,b,height,ops=[],outside=false,accent=false){
   const t=outside ? .30 : .15;const material=outside?'Brick':accent?'Accent':'Plaster';
   const seg=(lo,hi,y0,y1,m=material,th=t)=>{
+   // Accent on the outer side of the courtyard circulation, facing the corridor.
+   let face=null;
+   if(m==='Plaster'){
+    if(axis==='z'&&fixed===9&&lo>=6&&hi<=20)face=0;
+    if(axis==='x'&&fixed===6)face=4;
+    if(axis==='z'&&fixed===24&&lo>=8&&hi<=24)face=1;
+    if(axis==='x'&&fixed===20&&lo>=9&&hi<=22)face=5;
+   }
    if(hi-lo<.001||y1-y0<.001)return;
-   if(axis==='x')box('Vägg', (lo+hi)/2,(y0+y1)/2,fixed,hi-lo,y1-y0,th,m);
-   else box('Vägg',fixed,(y0+y1)/2,(lo+hi)/2,th,y1-y0,hi-lo,m);
+   if(axis==='x')box('Vägg', (lo+hi)/2,(y0+y1)/2,fixed,hi-lo,y1-y0,th,m,null,undefined,face);
+   else box('Vägg',fixed,(y0+y1)/2,(lo+hi)/2,th,y1-y0,hi-lo,m,null,undefined,face);
    if(y0===0&&y1>=.12&&m===material){
     // 10 cm high, 1 cm deep per face; exterior walls only on interior face.
     const sides=outside?[fixed===0?1:-1]:[-1,1];
@@ -185,7 +213,7 @@ export function buildMakerspace(){
  function sign(label,x,z,rotation,y=2.40){
   const unit=Math.min(.025,1.75/(label.length*6)),w=label.length*6*unit+.1;
   const g=node({name:'Skylt '+label,translation:[x,y,z],rotation:qY(rotation)});
-  box('Skyltplatta',0,0,0,w,.23,.025,'Frame',g);
+  box('Skyltplatta',0,0,0,w,.23,.025,'Sign dark',g);
   // One mesh per sign, not one draw call per pixel.
   const verts=[],norms=[],indices=[];let cursor=-(label.length*6-1)*unit/2;
   for(const ch of label.toUpperCase()){const f=font[ch];if(f)for(let r=0;r<7;r++)for(let c=0;c<5;c++)if(f[r][c]==='1'){
@@ -212,6 +240,6 @@ export function buildMakerspace(){
  const bin=new Uint8Array(bytes);let offset=0;for(const c of chunks){bin.set(c,offset);offset+=c.length;}
  const chars='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';let encoded='';
  for(let k=0;k<bin.length;k+=3){const v=(bin[k]<<16)|((bin[k+1]||0)<<8)|(bin[k+2]||0);encoded+=chars[(v>>18)&63]+chars[(v>>12)&63]+(k+1<bin.length?chars[(v>>6)&63]:'=')+(k+2<bin.length?chars[v&63]:'=');}
- return {asset:{version:'2.0',generator:'Virtuell karta – Dröm-makerspace v4'},scene:0,scenes:[{name:'Dröm-makerspace',nodes:roots}],nodes,meshes,materials,images,textures,samplers,accessors,bufferViews,buffers:[{byteLength:bytes,uri:'data:application/octet-stream;base64,'+encoded}]};
+ return {asset:{version:'2.0',generator:'Virtuell karta – Dröm-makerspace v5'},scene:0,scenes:[{name:'Dröm-makerspace',nodes:roots}],nodes,meshes,materials,images,textures,samplers,accessors,bufferViews,buffers:[{byteLength:bytes,uri:'data:application/octet-stream;base64,'+encoded}]};
 }
 if(typeof process!=='undefined'&&process.argv[1]?.endsWith('build-makerspace.mjs'))console.log(JSON.stringify(buildMakerspace()));
