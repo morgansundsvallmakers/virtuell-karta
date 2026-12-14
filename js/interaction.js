@@ -2,7 +2,7 @@
 export function init(ctx){
 function info(){ctx.$('objectInfo').textContent=ctx.placed.size+' utplacerade föremål'+(ctx.pending?' · Håller: '+ctx.modelName(ctx.pending.modelId):'');}
 
-function cancelObject(){if(ctx.pending){const p=ctx.pending;ctx.pending=null;if(p.original){p.original.node.visible=true;ctx.refreshObject(p.original);}for(const n of [p.hand,p.ghost]){n.removeFromParent();n.traverse(o=>{if(o.isMesh){o.geometry.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material])m.dispose();}});}}ctx.placement=null;info();}
+function cancelObject(){if(ctx.pending){const p=ctx.pending;ctx.pending=null;try{if(p.original){p.original.node.visible=true;ctx.refreshObject(p.original);}}finally{p.ghostMaterial.dispose();ctx.releaseModel(p.hand);ctx.releaseModel(p.ghost);}}ctx.placement=null;info();}
 
 async function guard(fn){if(ctx.busy)return;ctx.busy=true;try{await fn();}catch(e){ctx.status(e.message||String(e));}finally{ctx.busy=false;info();}}
 
