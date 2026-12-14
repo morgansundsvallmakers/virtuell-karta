@@ -13,7 +13,7 @@ import {init as init_objects} from './objects.js?v=shared1';
 import {init as init_library} from './library.js?v=lazy1';
 import {init as init_scenes} from './scenes.js?v=shared1';
 import {init as init_interaction} from './interaction.js?v=shared1';
-import {init as init_diagnostics} from './diagnostics.js?v=1';
+import {init as init_diagnostics} from './diagnostics.js?v=2';
 const ctx={THREE,GLTFLoader,OrbitControls,Octree,Capsule,$,status,world:null,tree:null,bounds:null,spawn:new THREE.Vector3(),mode:'walk',yaw:0,pitch:0,vy:0,grounded:false,roofs:[],doors:[],jumpQueued:false,models:new Map(),placed:new Map(),sceneRecord:null,selected:null,pending:null,busy:false,building:false,aimed:null,placement:null,objectRay:new THREE.Raycaster(),uid:()=>crypto.randomUUID()};
 init_renderer(ctx);
 init_storage(ctx);
