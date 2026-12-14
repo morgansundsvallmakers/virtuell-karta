@@ -1,7 +1,7 @@
 // library subsystem. Dependencies are supplied by main.js through ctx.
 export function init(ctx){
-function refreshModels(){const old=ctx.$('modelList').value;ctx.$('modelList').replaceChildren();for(const m of ctx.models.values()){if(m.kind!=='object')continue;const o=document.createElement('option');o.value=m.id;o.textContent=m.name+' · '+formatSize(m.data?.byteLength||0);ctx.$('modelList').append(o);}if(ctx.models.has(old))ctx.$('modelList').value=old;syncPortable();}
-async function asset(data,name,kind){const m={id:ctx.uid(),name,kind,data};await ctx.putRecord('models',m);ctx.models.set(m.id,m);refreshModels();return m;}
+function refreshModels(){const old=ctx.$('modelList').value;ctx.$('modelList').replaceChildren();for(const m of ctx.models.values()){if(m.kind!=='object')continue;const o=document.createElement('option');o.value=m.id;o.textContent=m.name+' · '+formatSize(m.size||0);ctx.$('modelList').append(o);}if(ctx.models.has(old))ctx.$('modelList').value=old;syncPortable();}
+async function asset(data,name,kind){const m={id:ctx.uid(),name,kind,data};await ctx.putRecord('models',m);ctx.models.set(m.id,ctx.modelMeta(m));refreshModels();return m;}
 
 function modelName(id){return (ctx.models.get(id)?.name||'föremål').replace(/\.glb$/i,'');}
 function isPortable(m){return m?.portable===true||(m?.portable===undefined&&/kaffemugg|mug|kopp/i.test(m?.name||''));}
@@ -23,7 +23,7 @@ async function inventory(){
  }
  for(const o of ctx.placed.values())count(o.modelId);
  for(const id of activeIds())bases.add(id);
- const rows=[...ctx.models.values()].map(m=>({m,size:m.data?.byteLength||0,count:counts.get(m.id)||0,used:bases.has(m.id)||counts.has(m.id)}));
+ const rows=[...ctx.models.values()].map(m=>({m,size:m.size||0,count:counts.get(m.id)||0,used:bases.has(m.id)||counts.has(m.id)}));
  return rows;
 }
 async function renderLibrary(){
@@ -59,7 +59,7 @@ $('libraryClose').onclick=()=>dialog.close();
 const opener=document.createElement('button');opener.textContent='Hantera modellbibliotek';
 $('modelList').after(opener);
 opener.onclick=()=>ctx.guard(async()=>{await libraryReady;await renderLibrary();document.exitPointerLock?.();dialog.showModal();});
-const libraryReady=(async()=>{for(const m of await ctx.allRecords('models'))ctx.models.set(m.id,m);refreshModels();})().catch(e=>ctx.status('Modellbibliotek: '+e.message));
+const libraryReady=(async()=>{for(const m of await ctx.allRecords('modelMeta'))ctx.models.set(m.id,m);refreshModels();})().catch(e=>ctx.status('Modellbibliotek: '+e.message));
 
 Object.assign(ctx,{refreshModels,asset,modelName,isPortable,syncPortable,libraryReady});
 }
