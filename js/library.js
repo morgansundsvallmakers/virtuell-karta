@@ -19,7 +19,7 @@ async function inventory(){
  const count=id=>counts.set(id,(counts.get(id)||0)+1);
  for(const scene of saved){
   if(scene.baseId)bases.add(scene.baseId);
-  if(scene.id!==ctx.sceneRecord?.id)for(const o of scene.objects||[])count(o.modelId);
+  for(const o of scene.objects||[]){bases.add(o.modelId);if(scene.id!==ctx.sceneRecord?.id)count(o.modelId);}
  }
  for(const o of ctx.placed.values())count(o.modelId);
  for(const id of activeIds())bases.add(id);
