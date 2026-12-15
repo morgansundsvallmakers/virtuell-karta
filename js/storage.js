@@ -16,10 +16,10 @@ async function putModel(m){
  t.oncomplete=()=>{d.close();ok(m.id);};t.onabort=t.onerror=()=>{d.close();no(t.error||Error('Modellen kunde inte sparas.'));};
  });
 }
-async function setPortable(id,value){
+async function setModelProperty(id,key,value){
  const d=await db();return new Promise((ok,no)=>{
  const t=d.transaction(['models','modelMeta'],'readwrite'),store=t.objectStore('models'),q=store.get(id);
- q.onsuccess=()=>{const m=q.result;if(!m){t.abort();return;}m.portable=value;store.put(m);t.objectStore('modelMeta').put(modelMeta(m));};
+ q.onsuccess=()=>{const m=q.result;if(!m){t.abort();return;}m[key]=value;store.put(m);t.objectStore('modelMeta').put(modelMeta(m));};
  t.oncomplete=()=>{d.close();ok();};t.onabort=t.onerror=()=>{d.close();no(t.error||Error('Modellen saknas.'));};
  });
 }
@@ -39,5 +39,5 @@ async function removeUnusedModels(ids,protectedIds=[]){
   t.onabort=t.onerror=()=>{d.close();no(t.error||Error('Radering misslyckades.'));};
  });
 }
-Object.assign(ctx,{db,save,getRecord,putRecord,allRecords,removeUnusedModels,modelMeta,modelData,setPortable});
+Object.assign(ctx,{db,save,getRecord,putRecord,allRecords,removeUnusedModels,modelMeta,modelData,setPortable:(id,value)=>setModelProperty(id,'portable',value),setPlacementType:(id,value)=>setModelProperty(id,'placementType',value)});
 }
