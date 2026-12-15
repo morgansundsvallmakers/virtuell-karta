@@ -19,13 +19,48 @@ function visibleHit(h){let o=h.object;while(o){if(!o.visible)return false;o=o.pa
 function owner(o){while(o&&o.parent!==ctx.objectRoot)o=o.parent;return [...ctx.placed.values()].find(i=>i.node===o);}
 function rayHit(range=3){if(!ctx.world)return null;ctx.camera.updateWorldMatrix(true,false);ctx.objectRay.set(ctx.camera.getWorldPosition(new ctx.THREE.Vector3()),ctx.camera.getWorldDirection(new ctx.THREE.Vector3()));ctx.objectRay.far=range;return ctx.objectRay.intersectObjects([ctx.world,ctx.objectRoot],true).find(visibleHit)||null;}
 function allowed(item){return item&&(ctx.building||ctx.isPortable(ctx.models.get(item.modelId)));}
-function setBuild(value){if(ctx.busy)return;hideImportChoice();cancelObject();ctx.building=value;ctx.$('buildMode').textContent=value?'Byggläge':'Besöksläge';ctx.$('buildMode').setAttribute('aria-pressed',String(value));for(const id of ['placeObject','duplicateObject','deleteObject','portable','objectFile'])ctx.$(id).disabled=!value;info();}
+function setBuild(value){if(ctx.busy)return;hideImportChoice();cancelObject();ctx.building=value;ctx.$('buildMode').textContent=value?'Byggläge':'Besöksläge';ctx.$('buildMode').setAttribute('aria-pressed',String(value));for(const id of ['placeObject','duplicateObject','deleteObject','portable','placementType','objectFile'])ctx.$(id).disabled=!value;info();}
 ctx.$('buildMode').onclick=()=>setBuild(!ctx.building);
 ctx.$('modelList').onchange=()=>{hideImportChoice();ctx.syncPortable();};
 ctx.$('portable').onchange=()=>guard(async()=>{const m=ctx.models.get(ctx.$('modelList').value);if(!ctx.building||!m)return;const value=ctx.$('portable').checked;await ctx.setPortable(m.id,value);m.portable=value;});
-async function hold(id,original=null,rotation=0){if(!ctx.world||!ctx.sceneRecord||ctx.mode!=='walk')throw Error('Läs in en värld och välj Gå omkring.');if(ctx.pending)throw Error('Ställ ned eller avbryt först.');const hand=await ctx.acquireModel(id);let ghost;try{ghost=await ctx.acquireModel(id);}catch(e){ctx.releaseModel(hand);throw e;}const ghostMaterial=ghostMat.clone();ghost.traverse(o=>{if(o.isMesh)o.material=ghostMaterial;});const size=new ctx.THREE.Box3().setFromObject(hand).getSize(new ctx.THREE.Vector3());const factor=Math.min(1,.24/Math.max(size.x,size.y,size.z,.001));hand.scale.setScalar(factor);hand.position.set(.23,-.27,-.55);hand.rotation.y=rotation;ctx.camera.add(hand);ctx.scene.add(ghost);ghost.visible=false;ctx.pending={modelId:id,original,rotation,hand,ghost,ghostMaterial};if(original){original.node.visible=false;original.oct=null;}if(!ctx.$('panel').classList.contains('collapsed'))ctx.$('panelToggle').click();info();}
+ctx.$('placementType').onchange=()=>guard(async()=>{const m=ctx.models.get(ctx.$('modelList').value);if(!ctx.building||!m){ctx.syncPortable();return;}const value=ctx.$('placementType').value;try{await ctx.setPlacementType(m.id,value);m.placementType=value;}finally{ctx.syncPortable();}});
+async function hold(id,original=null,rotation=0){if(!ctx.world||!ctx.sceneRecord||ctx.mode!=='walk')throw Error('Läs in en värld och välj Gå omkring.');if(ctx.pending)throw Error('Ställ ned eller avbryt först.');const hand=await ctx.acquireModel(id);let ghost;try{ghost=await ctx.acquireModel(id);}catch(e){ctx.releaseModel(hand);throw e;}const ghostMaterial=ghostMat.clone();ghost.traverse(o=>{if(o.isMesh)o.material=ghostMaterial;});const size=new ctx.THREE.Box3().setFromObject(hand).getSize(new ctx.THREE.Vector3());const factor=Math.min(1,.24/Math.max(size.x,size.y,size.z,.001));hand.scale.setScalar(factor);hand.position.set(.23,-.27,-.55);hand.rotation.y=rotation;ctx.camera.add(hand);ctx.scene.add(ghost);ghost.visible=false;ctx.pending={modelId:id,original,rotation,hand,ghost,ghostMaterial,placementType:ctx.placementType(ctx.models.get(id)),boundsByRotation:new Map()};if(original){original.node.visible=false;original.oct=null;}if(!ctx.$('panel').classList.contains('collapsed'))ctx.$('panelToggle').click();info();}
 function updateInteraction(){const active=!!ctx.world&&ctx.mode==='walk'&&!!ctx.sceneRecord;const hud=ctx.$('objectHud');ctx.$('aim').hidden=!active;hud.hidden=!active;outline.visible=false;ctx.aimed=null;ctx.placement=null;ctx.$('rotateHeld').style.display=active&&ctx.pending?'':'none';ctx.$('cancelHeld').style.display=active&&ctx.pending?'':'none';const btn=ctx.$('objectAction');btn.style.display=active?'':'none';if(!active)return;
- if(ctx.pending){const hit=rayHit(3.5);const n=hit?.face?.normal.clone().applyNormalMatrix(new ctx.THREE.Matrix3().getNormalMatrix(hit.object.matrixWorld));let valid=!!hit&&!!n&&n.y>.65;ctx.pending.ghost.visible=!!hit;ctx.pending.ghost.rotation.y=ctx.pending.rotation;if(hit){ctx.pending.ghost.position.copy(hit.point);ctx.pending.ghost.updateMatrixWorld(true);const box=new ctx.THREE.Box3().setFromObject(ctx.pending.ghost);const playerBox=new ctx.THREE.Box3().setFromPoints([ctx.player.start,ctx.player.end]).expandByScalar(ctx.radius);if(box.intersectsBox(playerBox))valid=false;ctx.pending.ghost.traverse(o=>{if(o.isMesh)o.material.color.setHex(valid?0x42dc91:0xe65757);});}ctx.pending.hand.rotation.y=ctx.pending.rotation;ctx.placement=valid?hit.point.toArray():null;hud.textContent='Håller: '+ctx.modelName(ctx.pending.modelId)+'\n'+(valid?'F – Ställ ned · R – Rotera':'Sikta på golv eller bord');btn.textContent='Ställ ned (F)';btn.disabled=!valid||ctx.busy;return;}
+ if(ctx.pending){
+ const p=ctx.pending,hit=rayHit(3.5),type=p.placementType;
+ const n=hit?.face?.normal.clone().applyNormalMatrix(new ctx.THREE.Matrix3().getNormalMatrix(hit.object.matrixWorld)).normalize();
+ // Orient the surface normal toward the ray origin, including double-sided surfaces.
+ if(n&&n.dot(ctx.objectRay.ray.direction)>0)n.negate();
+ let valid=!!hit&&!!n&&(type==='wall'?Math.abs(n.y)<.2:type==='ceiling'?n.y<-.65:n.y>.65);
+ p.ghost.visible=!!hit;p.ghost.rotation.y=p.rotation;
+ if(hit){
+  // Cache the world-aligned bounds relative to the unchanged model pivot for each yaw.
+  const key=((Math.round(p.rotation/(Math.PI/12))%24)+24)%24;
+  let bounds=p.boundsByRotation.get(key);
+  if(!bounds){p.ghost.position.set(0,0,0);p.ghost.updateMatrixWorld(true);bounds=new ctx.THREE.Box3().setFromObject(p.ghost);p.boundsByRotation.set(key,bounds);}
+  const pos=hit.point.clone();
+  if(type==='ceiling')pos.y-=bounds.max.y;
+  else if(type==='floor')pos.y-=bounds.min.y;
+  else if(n&&Math.hypot(n.x,n.z)>1e-6){
+   const normal=new ctx.THREE.Vector3(n.x,0,n.z).normalize();
+   const center=bounds.getCenter(new ctx.THREE.Vector3());
+   // Aim at the center of the wall-facing support plane of the rotated bounding box.
+   pos.sub(center);
+   const half=bounds.getSize(new ctx.THREE.Vector3()).multiplyScalar(.5);
+   pos.addScaledVector(normal,Math.abs(normal.x)*half.x+Math.abs(normal.z)*half.z);
+  }
+  p.ghost.position.copy(pos);p.ghost.updateMatrixWorld(true);
+  const box=bounds.clone().translate(pos);
+  const playerBox=new ctx.THREE.Box3().setFromPoints([ctx.player.start,ctx.player.end]).expandByScalar(ctx.radius);
+  if(box.intersectsBox(playerBox))valid=false;
+  p.ghostMaterial.color.setHex(valid?0x42dc91:0xe65757);
+  ctx.placement=valid?pos.toArray():null;
+ }
+ p.hand.rotation.y=p.rotation;
+ const hint=type==='wall'?'Sikta på en vägg':type==='ceiling'?'Sikta på undersidan av taket':'Sikta på golv eller bord';
+ hud.textContent='Håller: '+ctx.modelName(p.modelId)+'\n'+(valid?'F – Placera · R – Rotera':hint);
+ btn.textContent='Placera (F)';btn.disabled=!valid||ctx.busy;return;
+ }
  const hit=rayHit(2.5);ctx.aimed=hit?owner(hit.object):null;if(ctx.aimed){outline.setFromObject(ctx.aimed.node);outline.visible=true;outline.material.color.setHex(allowed(ctx.aimed)?0x75d8ff:0xaaaaaa);}btn.textContent='Plocka upp (F)';btn.disabled=!allowed(ctx.aimed)||ctx.busy;hud.textContent=ctx.aimed?ctx.modelName(ctx.aimed.modelId)+'\n'+(allowed(ctx.aimed)?'F – Plocka upp':'Fast föremål · använd Byggläge'):(ctx.building?'Byggläge':'');hud.hidden=!hud.textContent;
 }
 async function act(){if(ctx.mode!=='walk'||!ctx.world)return;updateInteraction();if(!ctx.pending){if(allowed(ctx.aimed))await hold(ctx.aimed.modelId,ctx.aimed,ctx.aimed.rotation);return;}if(!ctx.placement)return;const p=ctx.pending,pos=[...ctx.placement];if(p.original){p.original.position=pos;p.original.rotation=p.rotation;}else{await ctx.makeInstance({id:ctx.uid(),modelId:p.modelId,position:pos,rotation:p.rotation});}cancelObject();await ctx.persist();ctx.status('Föremålets placering sparad.');}
