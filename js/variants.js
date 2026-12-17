@@ -35,6 +35,11 @@ export function init(ctx){
   item.variant=Number.isInteger(state)&&state>=0&&state<=names.length?state:0;
   item.node.traverse(o=>{const m=maps.get(o);if(m)o.material=m.choices.get(item.variant)||m.base;});
  }
+ function actionLabel(item){
+  const labels=item.node.userData.variantActions;
+  const label=Array.isArray(labels)?labels[item.variant||0]:null;
+  return typeof label==='string'&&label.trim()?label.trim().slice(0,100):'Växla';
+ }
  function target(hit){
   if(!hit)return null;let o=hit.object;
   while(o&&o.parent!==ctx.objectRoot)o=o.parent;
@@ -42,7 +47,7 @@ export function init(ctx){
  }
  async function toggle(item){
   if(ctx.busy||ctx.pending)return;
-  await ctx.guard(async()=>{const old=item.variant||0;apply(item,(old+1)%(item.node.userData.variantNames.length+1));try{await ctx.persist();}catch(e){apply(item,old);throw e;}ctx.status(item.node.userData.variantNames[item.variant-1]||'Standardmaterial');});
+  await ctx.guard(async()=>{const old=item.variant||0,label=actionLabel(item);apply(item,(old+1)%(item.node.userData.variantNames.length+1));try{await ctx.persist();}catch(e){apply(item,old);throw e;}ctx.status(label==='Växla'?'Material växlat.':label+' – klart.');});
  }
- Object.assign(ctx,{prepareVariants:prepare,copyVariants:copy,variantMaterials:materials,applyVariant:apply,variantTarget:target,toggleVariant:toggle});
+ Object.assign(ctx,{prepareVariants:prepare,copyVariants:copy,variantMaterials:materials,applyVariant:apply,variantTarget:target,variantActionLabel:actionLabel,toggleVariant:toggle});
 }
