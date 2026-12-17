@@ -4,6 +4,7 @@ export function init(ctx){
  function disposeGraph(root){
   const geometries=new Set(),materials=new Set(),textures=new Set(),skeletons=new Set();
   root.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.skeleton)skeletons.add(o.skeleton);for(const m of (Array.isArray(o.material)?o.material:[o.material]))if(m){materials.add(m);for(const v of Object.values(m))if(v?.isTexture)textures.add(v);}});
+  for(const m of ctx.variantMaterials(root)){materials.add(m);for(const v of Object.values(m))if(v?.isTexture)textures.add(v);}
   for(const s of skeletons)s.dispose();
   for(const g of geometries)g.dispose();
   for(const m of materials)m.dispose();
@@ -17,12 +18,12 @@ export function init(ctx){
   let e=cache.get(id);
   if(!e){
    e={refs:0,root:null};cache.set(id,e);
-   e.promise=(async()=>{const g=(await new ctx.GLTFLoader().parseAsync(await ctx.modelData(id),'')).scene;e.root=g;g.updateMatrixWorld(true);const b=new ctx.THREE.Box3().setFromObject(g);if(b.isEmpty())throw Error('Tom modell.');e.minY=b.min.y;})();
+   e.promise=(async()=>{const gltf=await new ctx.GLTFLoader().parseAsync(await ctx.modelData(id),'');const g=gltf.scene;e.root=g;e.variantNames=await ctx.prepareVariants(gltf);g.updateMatrixWorld(true);const b=new ctx.THREE.Box3().setFromObject(g);if(b.isEmpty())throw Error('Tom modell.');e.minY=b.min.y;})();
   }
   e.refs++;
   try{
    await e.promise;
-   const g=clone(e.root),wrap=new ctx.THREE.Group();g.position.y-=e.minY;wrap.add(g);leases.set(wrap,{id,e});return wrap;
+   const g=clone(e.root),wrap=new ctx.THREE.Group();ctx.copyVariants(e.root,g);wrap.userData.variantNames=e.variantNames;g.position.y-=e.minY;wrap.add(g);leases.set(wrap,{id,e});return wrap;
   }catch(err){drop(id,e);throw err;}
  }
  function release(root){
