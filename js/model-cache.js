@@ -18,12 +18,12 @@ export function init(ctx){
   let e=cache.get(id);
   if(!e){
    e={refs:0,root:null};cache.set(id,e);
-   e.promise=(async()=>{const gltf=await new ctx.GLTFLoader().parseAsync(await ctx.modelData(id),'');const g=gltf.scene;e.root=g;e.variantNames=await ctx.prepareVariants(gltf);g.updateMatrixWorld(true);const b=new ctx.THREE.Box3().setFromObject(g);if(b.isEmpty())throw Error('Tom modell.');e.minY=b.min.y;})();
+   e.promise=(async()=>{const gltf=await new ctx.GLTFLoader().parseAsync(await ctx.modelData(id),'');const g=gltf.scene;e.root=g;e.variantNames=await ctx.prepareVariants(gltf);e.variantActions=gltf.parser.json.extras?.variantActions;g.updateMatrixWorld(true);const b=new ctx.THREE.Box3().setFromObject(g);if(b.isEmpty())throw Error('Tom modell.');e.minY=b.min.y;})();
   }
   e.refs++;
   try{
    await e.promise;
-   const g=clone(e.root),wrap=new ctx.THREE.Group();ctx.copyVariants(e.root,g);wrap.userData.variantNames=e.variantNames;g.position.y-=e.minY;wrap.add(g);leases.set(wrap,{id,e});return wrap;
+   const g=clone(e.root),wrap=new ctx.THREE.Group();ctx.copyVariants(e.root,g);wrap.userData.variantNames=e.variantNames;wrap.userData.variantActions=e.variantActions;g.position.y-=e.minY;wrap.add(g);leases.set(wrap,{id,e});return wrap;
   }catch(err){drop(id,e);throw err;}
  }
  function release(root){
