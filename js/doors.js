@@ -13,13 +13,13 @@ function refreshDoor(d){
  d.oct=new ctx.Octree().fromGraphNode(d.node);
 }
 
-function toggleDoor(){
- if(ctx.mode!=='walk'||!ctx.world||ctx.busy||ctx.pending)return;
- ctx.camera.updateWorldMatrix(true,false);doorRay.set(ctx.camera.getWorldPosition(new ctx.THREE.Vector3()),ctx.camera.getWorldDirection(new ctx.THREE.Vector3()));doorRay.far=Math.max(2.2,...ctx.doors.map(d=>d.range));
+function useTarget(hits=null){
+ if(ctx.mode!=='walk'||!ctx.world||ctx.pending)return null;
+ ctx.camera.updateWorldMatrix(true,false);doorRay.set(ctx.camera.getWorldPosition(new ctx.THREE.Vector3()),ctx.camera.getWorldDirection(new ctx.THREE.Vector3()));doorRay.far=Math.max(2.5,...ctx.doors.map(d=>d.range));
  ctx.world.updateMatrixWorld(true);
- const hits=doorRay.intersectObjects([ctx.world,ctx.objectRoot],true).filter(h=>{let o=h.object;while(o){if(!o.visible)return false;o=o.parent;}return true;});
+ hits=hits||doorRay.intersectObjects([ctx.world,ctx.objectRoot],true).filter(h=>{let o=h.object;while(o){if(!o.visible)return false;o=o.parent;}return true;});
  const item=hits[0]?.distance<=2.5?ctx.variantTarget(hits[0]):null;
- if(item){ctx.toggleVariant(item);return;}
+ if(item)return {item,node:item.node};
  let selected=null;
  for(const hit of hits){
   let o=hit.object;while(o&&!ctx.doors.some(d=>d.node===o))o=o.parent;
@@ -47,7 +47,13 @@ function toggleDoor(){
    if(dist<=d.range&&dist<nearest&&(!hits.length||dist<=hits[0].distance+.03)){selected=d;nearest=dist;}
   }
  }
- if(!selected){ctx.status('Ingen dörr inom räckhåll. Sikta på dörrbladet eller den öppna dörröppningen.');return;}
+ return selected?{door:selected,node:selected.node}:null;
+}
+function toggleDoor(){
+ if(ctx.busy)return;
+ const target=useTarget();if(!target)return;
+ if(target.item){ctx.toggleVariant(target.item);return;}
+ const selected=target.door;
  selected.target=selected.target===selected.closed?selected.open:selected.closed;
  ctx.status(selected.target===selected.open?'Öppnar dörr…':'Stänger dörr…');
 }
@@ -65,5 +71,5 @@ function animateDoors(dt){
  }
 }
 
-Object.assign(ctx,{makeDoor,refreshDoor,animateDoors});
+Object.assign(ctx,{makeDoor,refreshDoor,animateDoors,useTarget});
 }
