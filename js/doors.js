@@ -14,10 +14,12 @@ function refreshDoor(d){
 }
 
 function toggleDoor(){
- if(ctx.mode!=='walk'||!ctx.world)return;
+ if(ctx.mode!=='walk'||!ctx.world||ctx.busy||ctx.pending)return;
  ctx.camera.updateWorldMatrix(true,false);doorRay.set(ctx.camera.getWorldPosition(new ctx.THREE.Vector3()),ctx.camera.getWorldDirection(new ctx.THREE.Vector3()));doorRay.far=Math.max(2.2,...ctx.doors.map(d=>d.range));
  ctx.world.updateMatrixWorld(true);
- const hits=doorRay.intersectObjects([ctx.world,ctx.objectRoot],true).filter(h=>h.object.visible);
+ const hits=doorRay.intersectObjects([ctx.world,ctx.objectRoot],true).filter(h=>{let o=h.object;while(o){if(!o.visible)return false;o=o.parent;}return true;});
+ const item=hits[0]?.distance<=2.5?ctx.variantTarget(hits[0]):null;
+ if(item){ctx.toggleVariant(item);return;}
  let selected=null;
  for(const hit of hits){
   let o=hit.object;while(o&&!ctx.doors.some(d=>d.node===o))o=o.parent;
@@ -50,7 +52,7 @@ function toggleDoor(){
  ctx.status(selected.target===selected.open?'Öppnar dörr…':'Stänger dörr…');
 }
 ctx.$('doorAction').onclick=toggleDoor;
-addEventListener('keydown',e=>{if(e.code==='KeyE'&&!e.repeat&&ctx.mode==='walk'&&!(e.target instanceof HTMLInputElement)){e.preventDefault();toggleDoor();}});
+addEventListener('keydown',e=>{if(e.code==='KeyE'&&!e.repeat&&ctx.mode==='walk'&&!['INPUT','SELECT','TEXTAREA'].includes(e.target?.tagName)){e.preventDefault();toggleDoor();}});
 function animateDoors(dt){
  for(const d of ctx.doors){
   if(Math.abs(d.target-d.angle)<1e-7)continue;
