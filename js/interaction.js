@@ -26,7 +26,7 @@ ctx.$('modelList').onchange=()=>{hideImportChoice();ctx.syncPortable();};
 ctx.$('portable').onchange=()=>guard(async()=>{const m=ctx.models.get(ctx.$('modelList').value);if(!ctx.building||!m)return;const value=ctx.$('portable').checked;await ctx.setPortable(m.id,value);m.portable=value;});
 ctx.$('placementType').onchange=()=>guard(async()=>{const m=ctx.models.get(ctx.$('modelList').value);if(!ctx.building||!m){ctx.syncPortable();return;}const value=ctx.$('placementType').value;try{await ctx.setPlacementType(m.id,value);m.placementType=value;}finally{ctx.syncPortable();}});
 async function hold(id,original=null,rotation=0){if(!ctx.world||!ctx.sceneRecord||ctx.mode!=='walk')throw Error('Läs in en värld och välj Gå omkring.');if(ctx.pending)throw Error('Ställ ned eller avbryt först.');const hand=await ctx.acquireModel(id);let ghost;try{ghost=await ctx.acquireModel(id);}catch(e){ctx.releaseModel(hand);throw e;}const ghostMaterial=ghostMat.clone();ghost.traverse(o=>{if(o.isMesh)o.material=ghostMaterial;});const size=new ctx.THREE.Box3().setFromObject(hand).getSize(new ctx.THREE.Vector3());const factor=Math.min(1,.24/Math.max(size.x,size.y,size.z,.001));hand.scale.setScalar(factor);hand.position.set(.23,-.27,-.55);hand.rotation.y=rotation;ctx.camera.add(hand);ctx.scene.add(ghost);ghost.visible=false;ctx.pending={modelId:id,original,rotation,hand,ghost,ghostMaterial,placementType:ctx.placementType(ctx.models.get(id)),boundsByRotation:new Map()};if(original){original.node.visible=false;original.oct=null;}if(!ctx.$('panel').classList.contains('collapsed'))ctx.$('panelToggle').click();info();}
-function updateInteraction(){const active=!!ctx.world&&ctx.mode==='walk'&&!!ctx.sceneRecord;const hud=ctx.$('objectHud');ctx.$('aim').hidden=!active;hud.hidden=!active;outline.visible=false;ctx.aimed=null;ctx.placement=null;ctx.$('rotateHeld').style.display=active&&ctx.pending?'':'none';ctx.$('cancelHeld').style.display=active&&ctx.pending?'':'none';ctx.$('doorAction').textContent='Dörr (E)';ctx.$('doorAction').style.display=active&&!ctx.pending&&ctx.doors.length?'':'none';const btn=ctx.$('objectAction');btn.style.display=active?'':'none';if(!active)return;
+function updateInteraction(){const active=!!ctx.world&&ctx.mode==='walk'&&!!ctx.sceneRecord;const hud=ctx.$('objectHud');ctx.$('aim').hidden=!active;hud.hidden=true;outline.visible=false;ctx.aimed=null;ctx.placement=null;ctx.$('rotateHeld').style.display=active&&ctx.pending?'':'none';ctx.$('cancelHeld').style.display=active&&ctx.pending?'':'none';const useBtn=ctx.$('doorAction');useBtn.textContent='Använd (E)';useBtn.style.display=active?'':'none';useBtn.disabled=true;const btn=ctx.$('objectAction');btn.style.display=active?'':'none';if(!active)return;
  if(ctx.pending){
  const p=ctx.pending,hit=rayHit(3.5),type=p.placementType;
  const n=hit?.face?.normal.clone().applyNormalMatrix(new ctx.THREE.Matrix3().getNormalMatrix(hit.object.matrixWorld)).normalize();
@@ -58,11 +58,15 @@ function updateInteraction(){const active=!!ctx.world&&ctx.mode==='walk'&&!!ctx.
   ctx.placement=valid?pos.toArray():null;
  }
  p.hand.rotation.y=p.rotation;
- const hint=type==='wall'?'Sikta på en vägg':type==='ceiling'?'Sikta på undersidan av taket':'Sikta på golv eller bord';
- hud.textContent='Håller: '+ctx.modelName(p.modelId)+'\n'+(valid?'F – Placera · R – Rotera':hint);
+ 
  btn.textContent='Placera (F)';btn.disabled=!valid||ctx.busy;return;
  }
- const hit=rayHit(2.5);ctx.aimed=hit?owner(hit.object):null;const variantItem=ctx.variantTarget(hit);ctx.$('doorAction').textContent=variantItem?ctx.variantActionLabel(variantItem)+' (E)':'Dörr (E)';if(variantItem)ctx.$('doorAction').style.display='';if(ctx.aimed){outline.setFromObject(ctx.aimed.node);outline.visible=true;outline.material.color.setHex(allowed(ctx.aimed)?0x75d8ff:0xaaaaaa);}btn.textContent='Plocka upp (F)';btn.disabled=!allowed(ctx.aimed)||ctx.busy;hud.textContent=ctx.aimed?ctx.modelName(ctx.aimed.modelId)+(allowed(ctx.aimed)?'\nF – Plocka upp':variantItem?'':'\nFast föremål · använd Byggläge'):(ctx.building?'Byggläge':'');if(variantItem){hud.textContent+='\nE – '+ctx.variantActionLabel(variantItem);}hud.hidden=!hud.textContent;
+ const hit=rayHit(2.5);ctx.aimed=hit?owner(hit.object):null;
+ const target=ctx.useTarget(),canPick=!!allowed(ctx.aimed),canUse=!!target;
+ const marked=target?.node||(canPick?ctx.aimed.node:null);
+ if(marked){outline.setFromObject(marked);outline.visible=true;outline.material.color.setHex(0x75d8ff);}
+ btn.textContent='Plocka upp (F)';btn.disabled=!canPick||ctx.busy;
+ useBtn.disabled=!canUse||ctx.busy;
 }
 async function act(){if(ctx.mode!=='walk'||!ctx.world)return;updateInteraction();if(!ctx.pending){if(allowed(ctx.aimed))await hold(ctx.aimed.modelId,ctx.aimed,ctx.aimed.rotation);return;}if(!ctx.placement)return;const p=ctx.pending,pos=[...ctx.placement];if(p.original){p.original.position=pos;p.original.rotation=p.rotation;}else{await ctx.makeInstance({id:ctx.uid(),modelId:p.modelId,position:pos,rotation:p.rotation});}cancelObject();await ctx.persist();ctx.status('Föremålets placering sparad.');}
 function rotateHeld(){if(ctx.pending)ctx.pending.rotation+=Math.PI/12;}
