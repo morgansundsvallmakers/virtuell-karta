@@ -5,7 +5,7 @@ async function asset(data,name,kind){const m={id:ctx.uid(),name,kind,data};await
 
 function modelName(id){return (ctx.models.get(id)?.name||'föremål').replace(/\.glb$/i,'');}
 function isPortable(m){return m?.portable===true||(m?.portable===undefined&&/kaffemugg|mug|kopp/i.test(m?.name||''));}
-function syncPortable(){const m=ctx.models.get(ctx.$('modelList').value);ctx.$('portable').checked=isPortable(m);const select=ctx.$('placementType');if(select)select.value=placementType(m);}
+function syncPortable(){const m=ctx.models.get(ctx.$('modelList').value);ctx.$('portable').checked=isPortable(m);const hidden=ctx.$('hiddenInteraction');if(hidden)hidden.checked=m?.hiddenInteraction===true;const select=ctx.$('placementType');if(select)select.value=placementType(m);}
 function placementType(m){return ['wall','ceiling'].includes(m?.placementType)?m.placementType:'floor';}
 
 const formatSize=n=>n>=1048576?(n/1048576).toLocaleString('sv-SE',{maximumFractionDigits:2})+' MiB':Math.round(n/1024)+' KiB';
