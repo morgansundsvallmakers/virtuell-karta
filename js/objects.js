@@ -2,7 +2,7 @@
 export function init(ctx){
 const objectRoot=new ctx.THREE.Group();ctx.scene.add(objectRoot);
 
-async function makeInstance(record){const wrap=await ctx.acquireModel(record.modelId);try{wrap.position.fromArray(record.position);wrap.rotation.y=record.rotation||0;objectRoot.add(wrap);wrap.updateWorldMatrix(true,true);const item={...record,node:wrap,oct:null};refreshObject(item);ctx.placed.set(record.id,item);return item;}catch(e){ctx.releaseModel(wrap);throw e;}}
+async function makeInstance(record){const wrap=await ctx.acquireModel(record.modelId);try{wrap.position.fromArray(record.position);wrap.rotation.y=record.rotation||0;objectRoot.add(wrap);wrap.updateWorldMatrix(true,true);const item={...record,node:wrap,oct:null};ctx.applyVariant(item,record.variant);refreshObject(item);ctx.placed.set(record.id,item);return item;}catch(e){ctx.releaseModel(wrap);throw e;}}
 function refreshObject(item){item.node.position.fromArray(item.position);item.node.rotation.y=item.rotation||0;item.node.updateWorldMatrix(true,true);item.oct=new ctx.Octree().fromGraphNode(item.node);}
 function removeInstance(id){const item=ctx.placed.get(id);if(!item)return;ctx.releaseModel(item.node);item.oct=null;ctx.placed.delete(id);if(ctx.selected===id)ctx.selected=null;}
 function clearObjects(){ctx.cancelObject();for(const id of [...ctx.placed.keys()])removeInstance(id);ctx.selected=null;}
