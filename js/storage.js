@@ -39,5 +39,5 @@ async function removeUnusedModels(ids,protectedIds=[]){
   t.onabort=t.onerror=()=>{d.close();no(t.error||Error('Radering misslyckades.'));};
  });
 }
-Object.assign(ctx,{db,save,getRecord,putRecord,allRecords,removeUnusedModels,modelMeta,modelData,setPortable:(id,value)=>setModelProperty(id,'portable',value),setPlacementType:(id,value)=>setModelProperty(id,'placementType',value)});
+Object.assign(ctx,{db,save,getRecord,putRecord,allRecords,removeUnusedModels,modelMeta,modelData,setHiddenInteraction:(id,value)=>setModelProperty(id,'hiddenInteraction',value),setPortable:(id,value)=>setModelProperty(id,'portable',value),setPlacementType:(id,value)=>setModelProperty(id,'placementType',value)});
 }
