@@ -1,0 +1,179 @@
+# Virtuell karta
+
+Virtuell karta är en webbaserad applikation för att skapa, utforska och interagera med tredimensionella miljöer, baserade på såväl verkliga som fiktiva platser.
+
+Syftet är att göra det enkelt att bygga upp virtuella miljöer av egna 3D-modeller utan att behöva programmera varje enskild värld. Miljöerna kan användas för virtuella rundvandringar, visualisering, planering, utbildning, simulering och spel.
+
+En grundprincip är att hålla **grundvärlden, föremålen och deras funktioner åtskilda från själva applikationen**. Samma applikation kan därför användas för olika slags miljöer och uppgifter.
+
+## Kom igång
+
+- **[Öppna Virtuell karta](https://morgansundsvallmakers.github.io/virtuell-karta/)**
+- **[Prova demovärlden direkt](https://morgansundsvallmakers.github.io/virtuell-karta/?demo)**
+
+Ingen installation eller användarregistrering behövs. Använd en modern webbläsare med WebGL. Applikationen kan användas med tangentbord och mus eller med pekskärm.
+
+I demovärlden kan du prova styrningen och byggfunktionerna utan att ändra din egen sparade värld.
+
+## Funktioner
+
+- Importera egna grundvärldar och föremål i GLB-format.
+- Gå omkring i förstapersonsperspektiv med gravitation och kollisionshantering.
+- Spring, hoppa, huka dig, lägg dig ned, luta dig åt sidan och titta närmare på föremål.
+- Växla mellan förstapersonsvy och översiktsvy.
+- Placera, rotera, kopiera och ta bort föremål.
+- Placera föremål på horisontella ytor, väggar och tak.
+- Plocka upp, bära och använda interaktiva föremål.
+- Öppna och stäng dörrar som är förberedda för detta i grundmodellen.
+- Växla materialvarianter för förberedda föremål.
+- Spara modeller och scener lokalt samt exportera och importera kompletta scener.
+- Analysera renderingsprestanda, modellstorlek och resursanvändning.
+
+## Styrning
+
+Klicka i 3D-vyn för att låsa muspekaren och se dig omkring med musen.
+
+| Tangent eller kontroll | Funktion |
+| --- | --- |
+| W, A, S, D eller piltangenterna | Förflytta dig |
+| Mus | Titta omkring |
+| Shift (håll ned) | Spring |
+| Mellanslag | Hoppa |
+| C | Växla mellan stående och hukande |
+| Z | Lägg dig ned eller återgå till föregående kroppsställning |
+| Q / T (håll ned) | Luta åt vänster / höger |
+| Höger musknapp (håll ned) | Zooma in för att titta närmare |
+| E | Använd det interaktiva föremål eller den dörr du siktar på |
+| F | Plocka upp eller placera föremålet du håller |
+| R | Rotera föremålet du håller 15° kring vertikalaxeln |
+| Vänster musknapp (med muslås) | Aktivera föremålet i handen om det har materialvarianter |
+| Esc | Frigör muspekaren och avbryt pågående föremålshantering |
+
+Du kan använda E för att exempelvis öppna en dörr även när du håller ett annat föremål i handen.
+
+På pekskärm drar du i 3D-vyn för att titta omkring. Använd pilknapparna för att gå och de övriga knapparna på skärmen för att utföra åtgärder. I översiktsvyn kan du rotera och zooma med mus eller pekgester.
+
+## Skapa en egen värld
+
+1. Skapa eller ta fram en 3D-modell av exempelvis ett hus, ett kontor eller en verkstad.
+2. Exportera modellen som en GLB-fil. Använd verklig skala, där en enhet motsvarar en meter, och Y-axeln är uppåt.
+3. Klicka på **Importera GLB** och välj din grundmodell.
+4. Välj **Gå omkring** för att utforska miljön.
+5. Använd **Översikt** för att se miljön utifrån och **Startposition** för att återgå till startpunkten i gångläget.
+
+Grundmodellen bör innehålla byggnadens fasta delar, till exempel väggar, golv, tak och trappor. Möbler, skyltar och annan utrustning kan sedan läggas till som separata föremål.
+
+En ny grundmodell ersätter den aktuella egna grundvärlden, men befintliga föremålsplaceringar behålls. Vid uppdatering av en byggnad bör därför skala, orientering och koordinatsystem vara oförändrade. Exportera en säkerhetskopia före större ändringar.
+
+## Byggläge och besöksläge
+
+| Byggläge | Besöksläge |
+| --- | --- |
+| Importera och placera modeller | Utforska miljön |
+| Flytta fasta och bärbara föremål | Flytta endast bärbara föremål |
+| Kopiera och ta bort föremål | Använda interaktiva föremål |
+| Ändra egenskaper för modeller | Interagera med dörrar och materialvarianter |
+
+Applikationen startar i besöksläge. Klicka på lägesknappen för att växla till byggläge.
+
+## Föremål och modellbibliotek
+
+### Importera och placera föremål
+
+1. Läs in en värld och välj **Gå omkring**.
+2. Växla till **Byggläge** och öppna panelen **Föremål**.
+3. Klicka på **Importera föremål (GLB)**.
+4. Välj om modellen ska placeras direkt eller bara sparas i modellbiblioteket.
+5. Välj önskad placeringstyp för modellen. Om du håller modellen redan, avbryt först och välj sedan **Placera i världen**.
+6. Sikta på placeringsytan. Rotera vid behov med R och placera med F.
+
+Samma modell kan användas flera gånger i världen utan att modellen behöver importeras på nytt. Du kan också sikta på ett befintligt föremål och välja **Kopiera i sikte** eller **Ta bort i sikte** i byggläge.
+
+### Placeringstyper
+
+| Typ | Exempel |
+| --- | --- |
+| Horisontell yta | Möbler, muggar, utrustning på golv eller bord |
+| Vägg | Tavlor, skyltar, väggmonterad utrustning |
+| Tak | Taklampor och andra takmonterade föremål |
+
+Föremålets begränsningslåda (bounding box) snäpps mot den valda typen av yta. Modellen roteras kring vertikalaxeln, så dess grundorientering bör vara korrekt när den exporteras.
+
+Den gröna placeringsförhandsvisningen visar en giltig placering. Rött visar en ogiltig placering. I besöksläge döljs ogiltiga förhandsvisningar.
+
+### Modellegenskaper
+
+- **Kan bäras i besöksläge:** gör modellen möjlig att plocka upp även i besöksläge.
+- **Dold interaktionsmarkering i besöksläge:** döljer begränsningslådans markering för modellen i besöksläge. Föremålet i sig döljs inte, och funktionen tar inte bort interaktionsmöjligheten.
+- **Placering:** anger vilken typ av yta modellen snäpps mot.
+
+Egenskaperna hör till modellen i biblioteket och gäller dess placerade exemplar.
+
+Via **Hantera modellbibliotek** kan du se modellernas filstorlek och antal exemplar samt rensa oanvända modeller. Modeller som används av sparade scener skyddas mot radering.
+
+## Interaktiva föremål
+
+E används för att aktivera det du siktar på. Vänsterklick med muslås, eller knappen **Använd i handen**, används för föremålet du håller när det har en tillgänglig materialvariant.
+
+Exempel på befintlig interaktion:
+
+- Dörrar som öppnas och stängs.
+- Fönster där glasets material växlar mellan exempelvis vanligt glas och en persienn.
+- Föremål som kan plockas upp, flyttas och placeras tillbaka.
+
+Materialväxling bygger på glTF-tillägget `KHR_materials_variants`. Dörrar behöver särskild information i grundmodellen. En vanlig importerad GLB blir inte automatiskt en fungerande dörr eller ett mätinstrument.
+
+## Spara, exportera och återställ
+
+Applikationen lagrar egna importmodeller och scener lokalt i webbläsarens IndexedDB. Det finns ingen serverbaserad lagring eller automatisk synkronisering mellan datorer.
+
+- **Spara scen:** sparar den aktuella scenen lokalt.
+- **Senaste egen värld:** återställer den senast sparade egna världen med tillhörande föremål.
+- **Exportera scen:** skapar en JSON-fil med grundmodellen, använda föremålsmodeller, placeringar och materialtillstånd.
+- **Importera scen:** läser in en tidigare exporterad JSON-fil och ersätter den aktuella egna scenen.
+
+Föremålsplaceringar sparas också automatiskt när en placering genomförs. Exportera ändå regelbundet scenen som säkerhetskopia, särskilt innan du rensar webbläsardata, uppdaterar grundvärlden eller byter dator.
+
+Demovärlden och den egna världen sparas separat. Ytterligare egna världar kan förvaras som exporterade scenfiler.
+
+## Prestanda och diagnostik
+
+Använd knappen **Diagnostik** när du behöver undersöka prestanda. Den visar bland annat bildfrekvens, renderingsanrop, trianglar och uppskattad resursanvändning. **Resurser per modell** hjälper dig att identifiera modeller med stora texturer, komplex geometri eller omfattande kollisionsdata.
+
+För bästa prestanda:
+
+- Använd effektiv geometri och rimlig texturupplösning.
+- Återanvänd samma importerade modell när flera exemplar behövs.
+- Optimera stora GLB-modeller före import.
+- Stäng av diagnostiken när den inte behövs.
+
+## Teknik och utveckling
+
+Applikationen är byggd med HTML, CSS, JavaScript och Three.js. Den körs direkt i webbläsaren som ES-moduler och behöver ingen byggprocess för publicering på GitHub Pages. Three.js hämtas från en CDN och applikationen är därför inte avsiktligt byggd för fullständig offlineanvändning.
+
+För lokal utveckling kan repot serveras med en enkel lokal webbserver, exempelvis:
+
+```sh
+python -m http.server 8000
+```
+
+Öppna därefter `http://localhost:8000` i webbläsaren.
+
+Med Node.js installerat kan du även köra utvecklingsverktygen:
+
+```sh
+npm ci
+npm test
+npm run format:check
+npm run format
+```
+
+Se **[ARCHITECTURE.md](ARCHITECTURE.md)** för kodstruktur, modulernas ansvar, beroenden och testning.
+
+## Fortsatt utveckling
+
+Projektet utvecklas stegvis med målet att behålla generell användbarhet, enkel hantering och en överblickbar kodbas.
+
+Exempel på möjliga framtida tillämpningar är virtuella utbildningsövningar, uppgifter med interaktiva verktyg och simulerade mätinstrument. Strålningssimulering är exempelvis en planerad funktion, inte en färdig mätfunktion.
+
+Applikationen är fortfarande under utveckling. Den är inte avsedd att ersätta professionella mät-, säkerhets- eller utbildningssystem utan särskild validering.
