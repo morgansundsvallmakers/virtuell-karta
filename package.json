@@ -1,0 +1,14 @@
+{
+  "name": "virtuell-karta",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "format": "prettier --write index.html style.css js tests",
+    "format:check": "prettier --check index.html style.css js tests"
+  },
+  "devDependencies": {
+    "prettier": "3.10.3",
+    "three": "0.180.0"
+  }
+}
