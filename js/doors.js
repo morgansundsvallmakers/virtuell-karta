@@ -14,7 +14,7 @@ function refreshDoor(d){
 }
 
 function useTarget(hits=null){
- if(ctx.mode!=='walk'||!ctx.world||ctx.pending)return null;
+ if(ctx.mode!=='walk'||!ctx.world)return null;
  ctx.camera.updateWorldMatrix(true,false);doorRay.set(ctx.camera.getWorldPosition(new ctx.THREE.Vector3()),ctx.camera.getWorldDirection(new ctx.THREE.Vector3()));doorRay.far=Math.max(2.5,...ctx.doors.map(d=>d.range));
  ctx.world.updateMatrixWorld(true);
  hits=hits||doorRay.intersectObjects([ctx.world,ctx.objectRoot],true).filter(h=>{let o=h.object;while(o){if(!o.visible)return false;o=o.parent;}return true;});
