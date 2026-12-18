@@ -1,0 +1,72 @@
+# Virtuell karta – kodstruktur
+
+Applikationen körs direkt i webbläsaren som ES-moduler. Three.js laddas via
+importkartan i `index.html`. Ingen byggprocess behövs för GitHub Pages.
+
+## Modulernas ansvar
+
+| Modul | Ansvar |
+| --- | --- |
+| `main.js` | Skapar det gemensamma kontextobjektet `ctx`, initierar moduler i ordning och kör renderingsslingan. |
+| `renderer.js` | Scen, kamera, ljus, renderer och översiktskontroller. |
+| `world.js` | Läser in GLB-grundvärlden, startposition, tak och statisk kollision. |
+| `player.js` | Spelarens kapsel, gång, hopp, hukning, liggande, lutning och kamera. |
+| `controls.js` | Tangentbord, muslås, musknappar och pekstyrning. |
+| `collision.js` | Kollision mot grundvärld, föremål och rörliga dörrar. |
+| `doors.js` | Dörrarnas rörelse och kollisionsgeometri samt E-interaktion med dörrar och materialvarianter. |
+| `interaction.js` | Samordnar bygg-/besöksläge, siktmål, markeringar, knappar och F-åtgärder. |
+| `held-object.js` | Föremålet i handen: hämtning, avbrytning, rotation, materialtillstånd och resurser. |
+| `placement.js` | Placeringsförhandsvisning, snäppning mot golv/vägg/tak och kontroll mot spelaren. |
+| `object-import.js` | Import av GLB till biblioteket och val av direkt placering. |
+| `objects.js` | Placerade instanser och deras kollisionsgeometri. |
+| `variants.js` | Delade materialvarianter med separat tillstånd för varje instans. |
+| `model-cache.js` | Återanvändning och frigöring av modellresurser. |
+| `library.js` | Modellbibliotek, modellegenskaper och rensning av oanvända modeller. |
+| `storage.js` | IndexedDB, metadata, modelldata och transaktioner. |
+| `scenes.js` | Spara/läsa scen, demo, import/export och byte av grundvärld. |
+| `diagnostics.js` | Valfri mätning av renderings- och minnesresurser. |
+
+## Beroenden och tillstånd
+
+De övergripande modulerna registrerar funktioner på `ctx` via `init(ctx)`.
+Funktionerna anropas först när alla nödvändiga beroenden har initierats.
+Initieringsordningen finns i `main.js`.
+
+`interaction.js` initierar sina tre mindre moduler och skickar endast
+de lokala funktioner som behövs:
+
+- `held-object.js` får `info` och hanterar `ctx.pending`.
+- `placement.js` får `rayHit` och beräknar `ctx.placement` och spökmodellens position.
+- `object-import.js` får `guard` och `hold` och hanterar valet efter import.
+
+`ctx.pending.original` refererar till ett redan placerat föremål som tillfälligt
+döljs och saknar kollision under tiden det hålls. Vid avbrytning återställs
+det; vid F-placering uppdaterar samordnaren instansen och sparar scenen.
+E använder omgivningen även när `ctx.pending` finns. Vänsterklick med
+muslås aktiverar föremålet i handen om det har materialvarianter.
+
+Scenformatet (JSON version 1) och IndexedDB bevaras. Förändringar som endast
+rör rendering eller interaktion ska normalt inte kräva ändringar av sparade
+scener. Nya spelmekaniska system bör få egna moduler i stället för att växa
+in i `interaction.js`.
+
+## Utveckling och tester
+
+Med Node.js installerat, kör från repots rot:
+
+```sh
+npm ci
+npm test
+npm run format
+npm run format:check
+```
+
+Testerna använder Node.js inbyggda testverktyg, Three.js i samma version
+som webbläsaren och ett förenklat DOM-/lagringsgränssnitt. De täcker
+bärbarhet, importval, avbrytning, placeringssnäppning, tillstånd för
+materialvarianter och E medan man håller ett föremål. De ersätter inte
+manuella webbläsartester av muslås, IndexedDB, grafik eller verkliga GLB-scener.
+
+Prettier är endast ett utvecklingsverktyg. Vid nya releaser måste
+versionsparametrarna i HTML och modulimporter uppdateras där filer ändrats,
+för att undvika att gamla versioner blandas i webbläsarens cache.
