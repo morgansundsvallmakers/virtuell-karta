@@ -1,84 +1,256 @@
 // player subsystem. Dependencies are supplied by main.js through ctx.
-export function init(ctx){
-const radius=.19,eye=1.7,player=new ctx.Capsule(new ctx.THREE.Vector3(0,radius,0),new ctx.THREE.Vector3(0,eye-radius,0),radius);
-let crouching=false,prone=false,previousCrouch=false,lean=0;const PRONE_EYE=.30,CROUCH_EYE=1.05,normalFov=ctx.camera.fov;let zoomed=false;
-function setZoom(value){zoomed=!!value&&ctx.mode==='walk';ctx.camera.fov=zoomed?normalFov/2:normalFov;ctx.camera.updateProjectionMatrix();ctx.$('zoomAction').setAttribute('aria-pressed',String(zoomed));}
-function syncPosture(){ctx.$('crouchAction').setAttribute('aria-pressed',String(crouching&&!prone));ctx.$('crouchAction').textContent=crouching&&!prone?'Res dig (C)':'Huka (C)';ctx.$('proneAction').setAttribute('aria-pressed',String(prone));ctx.$('proneAction').textContent=prone?'Res dig (Z)':'Ligg (Z)';}
-function toggleProne(){if(!ctx.world||ctx.mode!=='walk')return;if(prone){prone=false;crouching=previousCrouch;}else{previousCrouch=crouching;prone=true;}syncPosture();}
-function toggleCrouch(){if(!ctx.world||ctx.mode!=='walk')return;if(prone){prone=false;crouching=true;}else crouching=!crouching;syncPosture();}
-function height(){return player.end.y-player.start.y+2*player.radius;}
-function updateHeight(dt){
- const target=prone?PRONE_EYE:crouching?CROUCH_EYE:eye,current=height();
- const next=current+ctx.THREE.MathUtils.clamp(target-current,-3*dt,3*dt);
- if(Math.abs(next-current)<1e-6)return;
- // At low height shrink the radius too; keep the bottom at the same level.
- const trial=player.clone(),bottom=player.start.y-player.radius;
- trial.radius=Math.min(radius,next/2);trial.start.y=bottom+trial.radius;trial.end.y=bottom+next-trial.radius;
- if(next>current){const hit=ctx.collision(trial);if(hit&&hit.depth>1e-6){prone=current<CROUCH_EYE-.01;crouching=!prone;syncPosture();ctx.status('Inte tillräckligt utrymme för att resa sig.');return;}}
- player.copy(trial);
-}
-function updateCamera(dt){
- const base=player.end.clone().addScaledVector(up,player.radius);
- const desired=Number(keys.has('KeyT'))-Number(keys.has('KeyQ'));
- const target=prone?0:desired;
- lean+=ctx.THREE.MathUtils.clamp(target-lean,-6*dt,6*dt);
- const side=new ctx.THREE.Vector3(Math.cos(ctx.yaw),0,-Math.sin(ctx.yaw));
- // Sweep a small sphere from the head toward the desired camera position.
- let fraction=1;const probe=new ctx.Capsule(base.clone(),base.clone(),.08);
- // The eye is at the capsule top, so its baseline sphere can overlap a ceiling.
- // Test lateral candidates only and fall back to the original eye position.
- for(let i=1;i<=8;i++){const p=base.clone().addScaledVector(side,.20*lean*i/8);probe.start.copy(p);probe.end.copy(p).y+=.001;const hit=ctx.collision(probe);if(hit&&hit.depth>1e-6){fraction=(i-1)/8;break;}}
- ctx.camera.position.copy(base).addScaledVector(side,.20*lean*fraction);
- ctx.camera.rotation.set(ctx.pitch,ctx.yaw,-lean*fraction*Math.PI/15,'YXZ');
-}
-ctx.jumpQueued=false;const keys=new Set();function setMode(m){ctx.mode=m;setZoom(false);ctx.orbit.enabled=m==='overview';ctx.$('pad').style.display=m==='walk'?'grid':'none';ctx.$('actions').style.display=m==='walk'?'flex':'none';keys.clear();ctx.jumpQueued=false;for(const o of ctx.roofs)o.visible=m==='walk';}
-function reset(){if(!ctx.world)return;crouching=false;prone=false;previousCrouch=false;lean=0;player.radius=radius;syncPosture();setZoom(false);ctx.vy=0;ctx.grounded=false;ctx.jumpQueued=false;ctx.yaw=0;ctx.pitch=0;player.start.copy(ctx.spawn).add(new ctx.THREE.Vector3(0,radius-eye,0));player.end.copy(ctx.spawn).add(new ctx.THREE.Vector3(0,-radius,0));ctx.camera.position.copy(ctx.spawn);ctx.camera.rotation.set(0,0,0,'YXZ');}
-function walk(){if(!ctx.world)return;setMode('walk');reset();}
-function overview(){if(!ctx.world)return;ctx.cancelObject();document.exitPointerLock?.();setMode('overview');const c=ctx.bounds.getCenter(new ctx.THREE.Vector3()),d=Math.max(3,ctx.bounds.getSize(new ctx.THREE.Vector3()).length());ctx.camera.position.copy(c).add(new ctx.THREE.Vector3(d*.4,d*.8,d*.5));ctx.orbit.target.copy(c);ctx.orbit.update();}
-ctx.$('walk').onclick=walk;ctx.$('overview').onclick=overview;ctx.$('reset').onclick=()=>ctx.mode==='walk'?reset():overview();
+export function init(ctx) {
+  const radius = 0.19,
+    eye = 1.7,
+    player = new ctx.Capsule(
+      new ctx.THREE.Vector3(0, radius, 0),
+      new ctx.THREE.Vector3(0, eye - radius, 0),
+      radius
+    );
+  let crouching = false,
+    prone = false,
+    previousCrouch = false,
+    lean = 0;
+  const PRONE_EYE = 0.3,
+    CROUCH_EYE = 1.05,
+    normalFov = ctx.camera.fov;
+  let zoomed = false;
+  function setZoom(value) {
+    zoomed = !!value && ctx.mode === 'walk';
+    ctx.camera.fov = zoomed ? normalFov / 2 : normalFov;
+    ctx.camera.updateProjectionMatrix();
+    ctx.$('zoomAction').setAttribute('aria-pressed', String(zoomed));
+  }
+  function syncPosture() {
+    ctx.$('crouchAction').setAttribute('aria-pressed', String(crouching && !prone));
+    ctx.$('crouchAction').textContent = crouching && !prone ? 'Res dig (C)' : 'Huka (C)';
+    ctx.$('proneAction').setAttribute('aria-pressed', String(prone));
+    ctx.$('proneAction').textContent = prone ? 'Res dig (Z)' : 'Ligg (Z)';
+  }
+  function toggleProne() {
+    if (!ctx.world || ctx.mode !== 'walk') return;
+    if (prone) {
+      prone = false;
+      crouching = previousCrouch;
+    } else {
+      previousCrouch = crouching;
+      prone = true;
+    }
+    syncPosture();
+  }
+  function toggleCrouch() {
+    if (!ctx.world || ctx.mode !== 'walk') return;
+    if (prone) {
+      prone = false;
+      crouching = true;
+    } else crouching = !crouching;
+    syncPosture();
+  }
+  function height() {
+    return player.end.y - player.start.y + 2 * player.radius;
+  }
+  function updateHeight(dt) {
+    const target = prone ? PRONE_EYE : crouching ? CROUCH_EYE : eye,
+      current = height();
+    const next = current + ctx.THREE.MathUtils.clamp(target - current, -3 * dt, 3 * dt);
+    if (Math.abs(next - current) < 1e-6) return;
+    // At low height shrink the radius too; keep the bottom at the same level.
+    const trial = player.clone(),
+      bottom = player.start.y - player.radius;
+    trial.radius = Math.min(radius, next / 2);
+    trial.start.y = bottom + trial.radius;
+    trial.end.y = bottom + next - trial.radius;
+    if (next > current) {
+      const hit = ctx.collision(trial);
+      if (hit && hit.depth > 1e-6) {
+        prone = current < CROUCH_EYE - 0.01;
+        crouching = !prone;
+        syncPosture();
+        ctx.status('Inte tillräckligt utrymme för att resa sig.');
+        return;
+      }
+    }
+    player.copy(trial);
+  }
+  function updateCamera(dt) {
+    const base = player.end.clone().addScaledVector(up, player.radius);
+    const desired = Number(keys.has('KeyT')) - Number(keys.has('KeyQ'));
+    const target = prone ? 0 : desired;
+    lean += ctx.THREE.MathUtils.clamp(target - lean, -6 * dt, 6 * dt);
+    const side = new ctx.THREE.Vector3(Math.cos(ctx.yaw), 0, -Math.sin(ctx.yaw));
+    // Sweep a small sphere from the head toward the desired camera position.
+    let fraction = 1;
+    const probe = new ctx.Capsule(base.clone(), base.clone(), 0.08);
+    // The eye is at the capsule top, so its baseline sphere can overlap a ceiling.
+    // Test lateral candidates only and fall back to the original eye position.
+    for (let i = 1; i <= 8; i++) {
+      const p = base.clone().addScaledVector(side, (0.2 * lean * i) / 8);
+      probe.start.copy(p);
+      probe.end.copy(p).y += 0.001;
+      const hit = ctx.collision(probe);
+      if (hit && hit.depth > 1e-6) {
+        fraction = (i - 1) / 8;
+        break;
+      }
+    }
+    ctx.camera.position.copy(base).addScaledVector(side, 0.2 * lean * fraction);
+    ctx.camera.rotation.set(ctx.pitch, ctx.yaw, (-lean * fraction * Math.PI) / 15, 'YXZ');
+  }
+  ctx.jumpQueued = false;
+  const keys = new Set();
+  function setMode(m) {
+    ctx.mode = m;
+    setZoom(false);
+    ctx.orbit.enabled = m === 'overview';
+    ctx.$('pad').style.display = m === 'walk' ? 'grid' : 'none';
+    ctx.$('actions').style.display = m === 'walk' ? 'flex' : 'none';
+    keys.clear();
+    ctx.jumpQueued = false;
+    for (const o of ctx.roofs) o.visible = m === 'walk';
+  }
+  function reset() {
+    if (!ctx.world) return;
+    crouching = false;
+    prone = false;
+    previousCrouch = false;
+    lean = 0;
+    player.radius = radius;
+    syncPosture();
+    setZoom(false);
+    ctx.vy = 0;
+    ctx.grounded = false;
+    ctx.jumpQueued = false;
+    ctx.yaw = 0;
+    ctx.pitch = 0;
+    player.start.copy(ctx.spawn).add(new ctx.THREE.Vector3(0, radius - eye, 0));
+    player.end.copy(ctx.spawn).add(new ctx.THREE.Vector3(0, -radius, 0));
+    ctx.camera.position.copy(ctx.spawn);
+    ctx.camera.rotation.set(0, 0, 0, 'YXZ');
+  }
+  function walk() {
+    if (!ctx.world) return;
+    setMode('walk');
+    reset();
+  }
+  function overview() {
+    if (!ctx.world) return;
+    ctx.cancelObject();
+    document.exitPointerLock?.();
+    setMode('overview');
+    const c = ctx.bounds.getCenter(new ctx.THREE.Vector3()),
+      d = Math.max(3, ctx.bounds.getSize(new ctx.THREE.Vector3()).length());
+    ctx.camera.position.copy(c).add(new ctx.THREE.Vector3(d * 0.4, d * 0.8, d * 0.5));
+    ctx.orbit.target.copy(c);
+    ctx.orbit.update();
+  }
+  ctx.$('walk').onclick = walk;
+  ctx.$('overview').onclick = overview;
+  ctx.$('reset').onclick = () => (ctx.mode === 'walk' ? reset() : overview());
 
-// Keep the narrow player capsule for existing doorways. Explicit step-up
-// rather than increasing radius (which would block narrow openings).
-const STEP_HEIGHT=.30, WALK_SPEED=2.2, RUN_SPEED=4.8, GRAVITY=12, JUMP_SPEED=3.6;
-const up=new ctx.THREE.Vector3(0,1,0);
+  // Keep the narrow player capsule for existing doorways. Explicit step-up
+  // rather than increasing radius (which would block narrow openings).
+  const STEP_HEIGHT = 0.3,
+    WALK_SPEED = 2.2,
+    RUN_SPEED = 4.8,
+    GRAVITY = 12,
+    JUMP_SPEED = 3.6;
+  const up = new ctx.THREE.Vector3(0, 1, 0);
 
-function step(dt){
- updateHeight(dt);
- const f=Number(keys.has('KeyW')||keys.has('ArrowUp'))-Number(keys.has('KeyS')||keys.has('ArrowDown'));
- const s=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'));
- const n=Math.hypot(f,s)||1, speed=(prone||height()<CROUCH_EYE-.01)?.5:(crouching||height()<eye-.01)?WALK_SPEED*.5:(keys.has('ShiftLeft')||keys.has('ShiftRight')?RUN_SPEED:WALK_SPEED);
- const horizontal=new ctx.THREE.Vector3((s*Math.cos(ctx.yaw)-f*Math.sin(ctx.yaw))*speed*dt/n,0,(-s*Math.sin(ctx.yaw)-f*Math.cos(ctx.yaw))*speed*dt/n);
- const wasGrounded=ctx.grounded;
- if(ctx.jumpQueued&&ctx.grounded&&!crouching&&!prone&&height()>=eye-.01){ctx.vy=JUMP_SPEED;ctx.grounded=false;}
- ctx.jumpQueued=false;
- const canStep=wasGrounded&&ctx.vy<=0&&!prone&&height()>=CROUCH_EYE-.01;
- // Compare ordinary horizontal motion with a raised, swept step candidate.
- const before=player.clone();
- player.translate(horizontal);ctx.resolveCapsule(player);
- if(canStep&&horizontal.lengthSq()>1e-10){
-   const progress=c=>c.start.clone().sub(before.start).dot(horizontal)/horizontal.lengthSq();
-   if(progress(player)<.80){
-     const trial=before.clone();let clear=true;
-     for(let i=0;i<6;i++){trial.translate(up.clone().multiplyScalar(STEP_HEIGHT/6));if(ctx.collision(trial)){clear=false;break;}}
-     if(clear){
-       trial.translate(horizontal);
-       ctx.resolveCapsule(trial);
-       if(progress(trial)>.90){
-         // Lower incrementally, allowing contact only with a walkable surface.
-         let landed=false;
-         for(let i=0;i<24;i++){trial.translate(up.clone().multiplyScalar(-.015));const hit=ctx.collision(trial);if(hit){const r=ctx.resolveCapsule(trial);landed=r.floor;break;}}
-         const rise=trial.start.y-before.start.y;
-         if(landed&&rise>=-.06&&rise<=STEP_HEIGHT+.01&&progress(trial)>progress(player)+.05){player.copy(trial);}
-       }
-     }
-   }
- }
- ctx.vy=Math.max(-20,ctx.vy-GRAVITY*dt);
- player.translate(up.clone().multiplyScalar(ctx.vy*dt));const contact=ctx.resolveCapsule(player);ctx.grounded=contact.floor&&ctx.vy<=0;
- if(ctx.grounded||contact.ceiling&&ctx.vy>0)ctx.vy=0;
- updateCamera(dt);
- if(ctx.camera.position.y<ctx.bounds.min.y-5)reset();
-}
+  function step(dt) {
+    updateHeight(dt);
+    const f =
+      Number(keys.has('KeyW') || keys.has('ArrowUp')) -
+      Number(keys.has('KeyS') || keys.has('ArrowDown'));
+    const s =
+      Number(keys.has('KeyD') || keys.has('ArrowRight')) -
+      Number(keys.has('KeyA') || keys.has('ArrowLeft'));
+    const n = Math.hypot(f, s) || 1,
+      speed =
+        prone || height() < CROUCH_EYE - 0.01
+          ? 0.5
+          : crouching || height() < eye - 0.01
+            ? WALK_SPEED * 0.5
+            : keys.has('ShiftLeft') || keys.has('ShiftRight')
+              ? RUN_SPEED
+              : WALK_SPEED;
+    const horizontal = new ctx.THREE.Vector3(
+      ((s * Math.cos(ctx.yaw) - f * Math.sin(ctx.yaw)) * speed * dt) / n,
+      0,
+      ((-s * Math.sin(ctx.yaw) - f * Math.cos(ctx.yaw)) * speed * dt) / n
+    );
+    const wasGrounded = ctx.grounded;
+    if (ctx.jumpQueued && ctx.grounded && !crouching && !prone && height() >= eye - 0.01) {
+      ctx.vy = JUMP_SPEED;
+      ctx.grounded = false;
+    }
+    ctx.jumpQueued = false;
+    const canStep = wasGrounded && ctx.vy <= 0 && !prone && height() >= CROUCH_EYE - 0.01;
+    // Compare ordinary horizontal motion with a raised, swept step candidate.
+    const before = player.clone();
+    player.translate(horizontal);
+    ctx.resolveCapsule(player);
+    if (canStep && horizontal.lengthSq() > 1e-10) {
+      const progress = (c) =>
+        c.start.clone().sub(before.start).dot(horizontal) / horizontal.lengthSq();
+      if (progress(player) < 0.8) {
+        const trial = before.clone();
+        let clear = true;
+        for (let i = 0; i < 6; i++) {
+          trial.translate(up.clone().multiplyScalar(STEP_HEIGHT / 6));
+          if (ctx.collision(trial)) {
+            clear = false;
+            break;
+          }
+        }
+        if (clear) {
+          trial.translate(horizontal);
+          ctx.resolveCapsule(trial);
+          if (progress(trial) > 0.9) {
+            // Lower incrementally, allowing contact only with a walkable surface.
+            let landed = false;
+            for (let i = 0; i < 24; i++) {
+              trial.translate(up.clone().multiplyScalar(-0.015));
+              const hit = ctx.collision(trial);
+              if (hit) {
+                const r = ctx.resolveCapsule(trial);
+                landed = r.floor;
+                break;
+              }
+            }
+            const rise = trial.start.y - before.start.y;
+            if (
+              landed &&
+              rise >= -0.06 &&
+              rise <= STEP_HEIGHT + 0.01 &&
+              progress(trial) > progress(player) + 0.05
+            ) {
+              player.copy(trial);
+            }
+          }
+        }
+      }
+    }
+    ctx.vy = Math.max(-20, ctx.vy - GRAVITY * dt);
+    player.translate(up.clone().multiplyScalar(ctx.vy * dt));
+    const contact = ctx.resolveCapsule(player);
+    ctx.grounded = contact.floor && ctx.vy <= 0;
+    if (ctx.grounded || (contact.ceiling && ctx.vy > 0)) ctx.vy = 0;
+    updateCamera(dt);
+    if (ctx.camera.position.y < ctx.bounds.min.y - 5) reset();
+  }
 
-Object.assign(ctx,{radius,eye,player,keys,walk,overview,reset,step,setMode,toggleCrouch,toggleProne,setZoom});
+  Object.assign(ctx, {
+    radius,
+    eye,
+    player,
+    keys,
+    walk,
+    overview,
+    reset,
+    step,
+    setMode,
+    toggleCrouch,
+    toggleProne,
+    setZoom
+  });
 }
