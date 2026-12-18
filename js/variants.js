@@ -46,7 +46,7 @@ export function init(ctx){
   return [...ctx.placed.values()].find(i=>i.node===o&&i.node.userData.variantNames?.length)||null;
  }
  async function toggle(item){
-  if(ctx.busy||ctx.pending)return;
+  if(ctx.busy)return;
   await ctx.guard(async()=>{const old=item.variant||0,label=actionLabel(item);apply(item,(old+1)%(item.node.userData.variantNames.length+1));try{await ctx.persist();}catch(e){apply(item,old);throw e;}ctx.status(label==='Växla'?'Material växlat.':label+' – klart.');});
  }
  Object.assign(ctx,{prepareVariants:prepare,copyVariants:copy,variantMaterials:materials,applyVariant:apply,variantTarget:target,variantActionLabel:actionLabel,toggleVariant:toggle});
