@@ -26,8 +26,12 @@ ctx.$('modelList').onchange=()=>{hideImportChoice();ctx.syncPortable();};
 ctx.$('portable').onchange=()=>guard(async()=>{const m=ctx.models.get(ctx.$('modelList').value);if(!ctx.building||!m)return;const value=ctx.$('portable').checked;await ctx.setPortable(m.id,value);m.portable=value;});
 ctx.$('hiddenInteraction').onchange=()=>guard(async()=>{const m=ctx.models.get(ctx.$('modelList').value);if(!ctx.building||!m){ctx.syncPortable();return;}const value=ctx.$('hiddenInteraction').checked;try{await ctx.setHiddenInteraction(m.id,value);m.hiddenInteraction=value;}finally{ctx.syncPortable();}});
 ctx.$('placementType').onchange=()=>guard(async()=>{const m=ctx.models.get(ctx.$('modelList').value);if(!ctx.building||!m){ctx.syncPortable();return;}const value=ctx.$('placementType').value;try{await ctx.setPlacementType(m.id,value);m.placementType=value;}finally{ctx.syncPortable();}});
-async function hold(id,original=null,rotation=0){if(!ctx.world||!ctx.sceneRecord||ctx.mode!=='walk')throw Error('Läs in en värld och välj Gå omkring.');if(ctx.pending)throw Error('Ställ ned eller avbryt först.');const hand=await ctx.acquireModel(id);let ghost;try{ghost=await ctx.acquireModel(id);}catch(e){ctx.releaseModel(hand);throw e;}const ghostMaterial=ghostMat.clone();ghost.traverse(o=>{if(o.isMesh)o.material=ghostMaterial;});const size=new ctx.THREE.Box3().setFromObject(hand).getSize(new ctx.THREE.Vector3());const factor=Math.min(1,.24/Math.max(size.x,size.y,size.z,.001));hand.scale.setScalar(factor);hand.position.set(.23,-.27,-.55);hand.rotation.y=rotation;ctx.camera.add(hand);ctx.scene.add(ghost);ghost.visible=false;ctx.pending={modelId:id,original,rotation,hand,ghost,ghostMaterial,placementType:ctx.placementType(ctx.models.get(id)),boundsByRotation:new Map()};if(original){original.node.visible=false;original.oct=null;}if(!ctx.$('panel').classList.contains('collapsed'))ctx.$('panelToggle').click();info();}
-function updateInteraction(){const active=!!ctx.world&&ctx.mode==='walk'&&!!ctx.sceneRecord;const hud=ctx.$('objectHud');ctx.$('aim').hidden=!active;hud.hidden=true;outline.visible=false;ctx.aimed=null;ctx.placement=null;ctx.$('rotateHeld').style.display=active&&ctx.pending?'':'none';ctx.$('cancelHeld').style.display=active&&ctx.pending?'':'none';const useBtn=ctx.$('doorAction');useBtn.textContent='Använd (E)';useBtn.style.display=active?'':'none';useBtn.disabled=true;const btn=ctx.$('objectAction');btn.style.display=active?'':'none';if(!active)return;
+async function hold(id,original=null,rotation=0){if(!ctx.world||!ctx.sceneRecord||ctx.mode!=='walk')throw Error('Läs in en värld och välj Gå omkring.');if(ctx.pending)throw Error('Ställ ned eller avbryt först.');const hand=await ctx.acquireModel(id);let ghost;try{ghost=await ctx.acquireModel(id);}catch(e){ctx.releaseModel(hand);throw e;}const ghostMaterial=ghostMat.clone();ghost.traverse(o=>{if(o.isMesh)o.material=ghostMaterial;});const size=new ctx.THREE.Box3().setFromObject(hand).getSize(new ctx.THREE.Vector3());const factor=Math.min(1,.24/Math.max(size.x,size.y,size.z,.001));hand.scale.setScalar(factor);hand.position.set(.23,-.27,-.55);hand.rotation.y=rotation;ctx.camera.add(hand);ctx.scene.add(ghost);ghost.visible=false;ctx.pending={modelId:id,original,rotation,hand,ghost,ghostMaterial,placementType:ctx.placementType(ctx.models.get(id)),boundsByRotation:new Map(),variant:original?.variant||0};const held={node:hand};ctx.applyVariant(held,ctx.pending.variant);if(original){original.node.visible=false;original.oct=null;}if(!ctx.$('panel').classList.contains('collapsed'))ctx.$('panelToggle').click();info();}
+function useHeld(){const p=ctx.pending;if(!p||ctx.busy||ctx.mode!=='walk')return;const count=p.hand.userData.variantNames?.length||0;if(!count)return;const held={node:p.hand};ctx.applyVariant(held,(p.variant+1)%(count+1));p.variant=held.variant;ctx.status('Föremålet i handen aktiverat.');}
+function updateInteraction(){const active=!!ctx.world&&ctx.mode==='walk'&&!!ctx.sceneRecord;const hud=ctx.$('objectHud');ctx.$('aim').hidden=!active;hud.hidden=true;outline.visible=false;ctx.aimed=null;ctx.placement=null;ctx.$('rotateHeld').style.display=active&&ctx.pending?'':'none';ctx.$('cancelHeld').style.display=active&&ctx.pending?'':'none';const useBtn=ctx.$('doorAction');useBtn.textContent='Använd (E)';useBtn.style.display=active?'':'none';useBtn.disabled=true;const btn=ctx.$('objectAction');btn.style.display=active?'':'none';const heldBtn=ctx.$('heldAction');heldBtn.style.display=active&&ctx.pending?.hand.userData.variantNames?.length?'':'none';heldBtn.disabled=ctx.busy;if(!active)return;
+ const target=ctx.useTarget(),canUse=!!target;
+ const hidden=item=>!ctx.building&&ctx.models.get(item?.modelId)?.hiddenInteraction===true;
+ useBtn.disabled=!canUse||ctx.busy;
  if(ctx.pending){
  const p=ctx.pending,hit=rayHit(3.5),type=p.placementType;
  const n=hit?.face?.normal.clone().applyNormalMatrix(new ctx.THREE.Matrix3().getNormalMatrix(hit.object.matrixWorld)).normalize();
@@ -60,24 +64,26 @@ function updateInteraction(){const active=!!ctx.world&&ctx.mode==='walk'&&!!ctx.
  }
  p.hand.rotation.y=p.rotation;
  
+ // The hand and placement ghost are not interaction targets. Keep the door/item outline while carrying.
+ if(!ctx.building&&!valid)p.ghost.visible=false;
+ if(target&&!hidden(target.item)){outline.setFromObject(target.node);outline.visible=true;outline.material.color.setHex(0x75d8ff);}
  btn.textContent='Placera (F)';btn.disabled=!valid||ctx.busy;return;
  }
  const hit=rayHit(2.5);ctx.aimed=hit?owner(hit.object):null;
- const target=ctx.useTarget(),canPick=!!allowed(ctx.aimed),canUse=!!target;
- const hidden=item=>!ctx.building&&ctx.models.get(item?.modelId)?.hiddenInteraction===true;
+ const canPick=!!allowed(ctx.aimed);
  const marked=(target&&!hidden(target.item)?target.node:null)||(canPick&&!hidden(ctx.aimed)?ctx.aimed.node:null);
  if(marked){outline.setFromObject(marked);outline.visible=true;outline.material.color.setHex(0x75d8ff);}
  btn.textContent='Plocka upp (F)';btn.disabled=!canPick||ctx.busy;
  useBtn.disabled=!canUse||ctx.busy;
 }
-async function act(){if(ctx.mode!=='walk'||!ctx.world)return;updateInteraction();if(!ctx.pending){if(allowed(ctx.aimed))await hold(ctx.aimed.modelId,ctx.aimed,ctx.aimed.rotation);return;}if(!ctx.placement)return;const p=ctx.pending,pos=[...ctx.placement];if(p.original){p.original.position=pos;p.original.rotation=p.rotation;}else{await ctx.makeInstance({id:ctx.uid(),modelId:p.modelId,position:pos,rotation:p.rotation});}cancelObject();await ctx.persist();ctx.status('Föremålets placering sparad.');}
+async function act(){if(ctx.mode!=='walk'||!ctx.world)return;updateInteraction();if(!ctx.pending){if(allowed(ctx.aimed))await hold(ctx.aimed.modelId,ctx.aimed,ctx.aimed.rotation);return;}if(!ctx.placement)return;const p=ctx.pending,pos=[...ctx.placement];if(p.original){p.original.position=pos;p.original.rotation=p.rotation;ctx.applyVariant(p.original,p.variant);}else{await ctx.makeInstance({id:ctx.uid(),modelId:p.modelId,position:pos,rotation:p.rotation,variant:p.variant});}cancelObject();await ctx.persist();ctx.status('Föremålets placering sparad.');}
 function rotateHeld(){if(ctx.pending)ctx.pending.rotation+=Math.PI/12;}
 ctx.$('placeObject').onclick=()=>guard(async()=>{if(!ctx.building)throw Error('Välj Byggläge först.');await hold(ctx.$('modelList').value);hideImportChoice();});
 ctx.$('duplicateObject').onclick=()=>guard(async()=>{updateInteraction();if(!ctx.building||!ctx.aimed||ctx.pending)throw Error('Sikta på ett föremål i Byggläge.');await hold(ctx.aimed.modelId,null,ctx.aimed.rotation);});
 ctx.$('deleteObject').onclick=()=>guard(async()=>{updateInteraction();if(!ctx.building||!ctx.aimed||ctx.pending)throw Error('Sikta på ett föremål i Byggläge.');if(!confirm('Ta bort '+ctx.modelName(ctx.aimed.modelId)+'?'))return;ctx.removeInstance(ctx.aimed.id);await ctx.persist();});
-ctx.$('objectAction').onclick=()=>guard(act);ctx.$('rotateHeld').onclick=rotateHeld;ctx.$('cancelHeld').onclick=()=>{if(!ctx.busy)cancelObject();};
+ctx.$('heldAction').onclick=useHeld;ctx.$('objectAction').onclick=()=>guard(act);ctx.$('rotateHeld').onclick=rotateHeld;ctx.$('cancelHeld').onclick=()=>{if(!ctx.busy)cancelObject();};
 addEventListener('keydown',e=>{if(e.repeat||['INPUT','SELECT','TEXTAREA'].includes(e.target?.tagName))return;if(e.code==='Escape'&&!ctx.busy)cancelObject();if(e.code==='KeyF'&&ctx.mode==='walk'){e.preventDefault();guard(act);}if(e.code==='KeyR'&&ctx.pending){e.preventDefault();rotateHeld();}});
 setBuild(false);
 
-Object.assign(ctx,{info,cancelObject,guard,updateInteraction});
+Object.assign(ctx,{info,cancelObject,guard,updateInteraction,useHeld});
 }
