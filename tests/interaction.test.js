@@ -307,3 +307,97 @@ test('build mode keeps direct placement preview and confirmation', async () => {
   assert.equal(ctx.pending, null);
   assert.equal(saved.length, 1);
 });
+
+test('wall preview faces outward on four walls and a diagonal wall, without a gap', () => {
+  const { ctx } = fixture();
+  const ghost = box();
+  // Offset the pivot to match models exported from image contours.
+  ghost.children[0].position.x = 0.5;
+  ghost.children[0].position.z = -0.25;
+  ctx.pending = {
+    ghost,
+    hand: box(),
+    placementType: 'wall',
+    rotation: 0,
+    boundsByRotation: new Map(),
+    ghostMaterial: new THREE.MeshBasicMaterial()
+  };
+  const hit = {
+    object: new THREE.Object3D(),
+    point: new THREE.Vector3(3, 1, 3),
+    face: { normal: new THREE.Vector3() }
+  };
+  const { updatePlacement } = initPlacement(ctx, { rayHit: () => hit });
+  for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2, Math.PI / 4]) {
+    const n = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+    // Also cover back-facing hits on double-sided materials and rotated walls.
+    hit.object.rotation.y = yaw;
+    hit.object.updateMatrixWorld(true);
+    hit.face.normal.set(0, 0, -1);
+    ctx.objectRay.ray.direction.copy(n).negate();
+    assert.equal(updatePlacement(), true);
+    const front = new THREE.Vector3(0, 0, 1).applyQuaternion(ghost.quaternion);
+    assert.ok(front.distanceTo(n) < 1e-8);
+    const mesh = ghost.children[0];
+    const vertices = mesh.geometry.attributes.position;
+    let min = Infinity;
+    for (let i = 0; i < vertices.count; i++) {
+      const v = new THREE.Vector3().fromBufferAttribute(vertices, i).applyMatrix4(mesh.matrixWorld);
+      min = Math.min(min, v.sub(hit.point).dot(n));
+    }
+    assert.ok(Math.abs(min) < 1e-8);
+    assert.equal(ctx.pending.hand.rotation.y, 0);
+  }
+  assert.equal(ctx.pending.boundsByRotation.size, 1);
+});
+
+test('moving wall objects resets offset; R follows new walls and confirmation saves absolute yaw', async () => {
+  const { ctx, item, model, $, setHit, saved } = fixture();
+  model.placementType = 'wall';
+  item.rotation = Math.PI;
+  $('buildMode').onclick();
+  await $('objectAction').onclick();
+  assert.equal(ctx.pending.rotation, 0);
+  assert.equal(ctx.pending.hand.rotation.y, 0);
+  // Cancellation leaves the original rotation intact.
+  ctx.cancelObject();
+  assert.equal(item.rotation, Math.PI);
+  assert.equal(saved.length, 0);
+  await $('objectAction').onclick();
+  const hit = {
+    object: new THREE.Object3D(),
+    point: new THREE.Vector3(3, 1, 3),
+    face: { normal: new THREE.Vector3(1, 0, 0) }
+  };
+  setHit(hit);
+  ctx.updateInteraction();
+  assert.equal(ctx.pending.ghost.rotation.y, Math.PI / 2);
+  $('rotateHeld').onclick();
+  ctx.updateInteraction();
+  assert.ok(Math.abs(ctx.pending.ghost.rotation.y - (Math.PI * 7) / 12) < 1e-8);
+  hit.face.normal.set(-1, 0, 0);
+  ctx.updateInteraction();
+  const expected = -Math.PI / 2 + Math.PI / 12;
+  assert.ok(Math.abs(ctx.pending.ghost.rotation.y - expected) < 1e-8);
+  assert.equal(ctx.pending.hand.rotation.y, Math.PI / 12);
+  await $('objectAction').onclick();
+  assert.equal(ctx.pending, null);
+  assert.equal(item.rotation, expected);
+  assert.equal(saved[0][0].rotation, expected);
+});
+
+test('new wall object saves the automatically aligned rotation', async () => {
+  const { ctx, model, $, setHit, saved } = fixture();
+  model.placementType = 'wall';
+  $('buildMode').onclick();
+  $('modelList').value = model.id;
+  await $('placeObject').onclick();
+  setHit({
+    object: new THREE.Object3D(),
+    point: new THREE.Vector3(3, 1, 3),
+    face: { normal: new THREE.Vector3(-1, 0, 0) }
+  });
+  await $('objectAction').onclick();
+  assert.equal(ctx.placed.get('new').rotation, -Math.PI / 2);
+  assert.equal(saved[0].find((o) => o.id === 'new').rotation, -Math.PI / 2);
+});
