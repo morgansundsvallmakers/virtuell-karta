@@ -59,7 +59,8 @@ export function initHeldObject(ctx, { info }) {
       ghostMaterial,
       placementType: ctx.placementType(ctx.models.get(id)),
       boundsByRotation: new Map(),
-      variant: original?.variant || 0
+      variant: original?.variant || 0,
+      placing: ctx.building
     };
     const held = { node: hand };
     ctx.applyVariant(held, ctx.pending.variant);
@@ -82,7 +83,7 @@ export function initHeldObject(ctx, { info }) {
     ctx.status('Föremålet i handen aktiverat.');
   }
   function rotateHeld() {
-    if (ctx.pending) ctx.pending.rotation += Math.PI / 12;
+    if (ctx.pending?.placing) ctx.pending.rotation += Math.PI / 12;
   }
   return { hold, cancelObject, useHeld, rotateHeld };
 }
