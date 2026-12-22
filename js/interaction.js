@@ -1,6 +1,6 @@
 // Coordinates interaction mode, target selection, UI and action routing.
-import { initHeldObject } from './held-object.js?v=carry1';
-import { initPlacement } from './placement.js?v=refactor1';
+import { initHeldObject } from './held-object.js?v=wall1';
+import { initPlacement } from './placement.js?v=wall1';
 import { initObjectImport } from './object-import.js?v=refactor1';
 export function init(ctx) {
   function info() {
@@ -152,14 +152,14 @@ export function init(ctx) {
       pos = [...ctx.placement];
     if (p.original) {
       p.original.position = pos;
-      p.original.rotation = p.rotation;
+      p.original.rotation = p.placementRotation;
       ctx.applyVariant(p.original, p.variant);
     } else {
       await ctx.makeInstance({
         id: ctx.uid(),
         modelId: p.modelId,
         position: pos,
-        rotation: p.rotation,
+        rotation: p.placementRotation,
         variant: p.variant
       });
     }
