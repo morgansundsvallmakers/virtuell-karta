@@ -1,5 +1,40 @@
 // controls subsystem. Dependencies are supplied by main.js through ctx.
+const mouseSettingsKey = 'virtuell-karta.mouseSettings';
+
+function mouseSettings(ctx) {
+  const sensitivity = ctx.$('mouseSensitivity');
+  const value = ctx.$('mouseSensitivityValue');
+  const invert = ctx.$('invertMouseY');
+  let saved;
+  try {
+    saved = JSON.parse(localStorage.getItem(mouseSettingsKey));
+  } catch {
+    // The browser may block storage; the controls still work in this session.
+  }
+  sensitivity.value = Number.isFinite(saved?.sensitivity)
+    ? Math.max(50, Math.min(250, saved.sensitivity))
+    : 100;
+  invert.checked = saved?.invertY === true;
+  function refresh() {
+    value.textContent = sensitivity.value + ' %';
+  }
+  function save() {
+    refresh();
+    try {
+      localStorage.setItem(
+        mouseSettingsKey,
+        JSON.stringify({ sensitivity: Number(sensitivity.value), invertY: invert.checked })
+      );
+    } catch {}
+  }
+  sensitivity.oninput = save;
+  invert.onchange = save;
+  refresh();
+  return () => ({ scale: Number(sensitivity.value) / 100, invertY: invert.checked });
+}
+
 export function init(ctx) {
+  const getMouseSettings = mouseSettings(ctx);
   const moveKeys = [
     'KeyW',
     'KeyA',
@@ -100,9 +135,11 @@ export function init(ctx) {
       ctx.keys.delete('KeyT');
     }
   });
-  function look(dx, dy) {
-    ctx.yaw -= dx * 0.003;
-    ctx.pitch = ctx.THREE.MathUtils.clamp(ctx.pitch - dy * 0.003, -1.45, 1.45);
+  function look(dx, dy, mouse = false) {
+    const { scale, invertY } = mouse ? getMouseSettings() : { scale: 1, invertY: false };
+    const speed = 0.003 * scale;
+    ctx.yaw -= dx * speed;
+    ctx.pitch = ctx.THREE.MathUtils.clamp(ctx.pitch - dy * speed * (invertY ? -1 : 1), -1.45, 1.45);
     ctx.camera.rotation.set(ctx.pitch, ctx.yaw, ctx.camera.rotation.z, 'YXZ');
   }
   let drag = null;
@@ -133,7 +170,7 @@ export function init(ctx) {
   ctx.canvas.addEventListener('pointercancel', () => (drag = null));
   document.addEventListener('mousemove', (e) => {
     if (ctx.mode === 'walk' && document.pointerLockElement === ctx.canvas)
-      look(e.movementX, e.movementY);
+      look(e.movementX, e.movementY, true);
   });
 
   Object.assign(ctx, {});
