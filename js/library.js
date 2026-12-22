@@ -153,9 +153,7 @@ export function init(ctx) {
   $('libraryWorldClean').onclick = () => ctx.guard(() => clean('world'));
   $('librarySort').onchange = () => ctx.guard(renderLibrary);
   $('libraryClose').onclick = () => dialog.close();
-  const opener = document.createElement('button');
-  opener.textContent = 'Hantera modellbibliotek';
-  $('modelList').after(opener);
+  const opener = $('modelLibrary');
   opener.onclick = () =>
     ctx.guard(async () => {
       await libraryReady;
