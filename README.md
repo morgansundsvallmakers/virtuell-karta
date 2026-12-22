@@ -31,7 +31,7 @@ I demovärlden kan du prova styrningen och byggfunktionerna utan att ändra din 
 
 ## Styrning
 
-Klicka i 3D-vyn för att låsa muspekaren och se dig omkring med musen.
+Klicka i 3D-vyn för att låsa muspekaren och se dig omkring med musen. Under **Vy** kan du ändra muskänsligheten (50–250 %, där 100 % är ursprunglig hastighet) och invertera musens Y-axel. Inställningarna gäller gånglägets musstyrning, sparas lokalt i webbläsaren och följer inte med scenexporten.
 
 | Tangent eller kontroll | Funktion |
 | --- | --- |
