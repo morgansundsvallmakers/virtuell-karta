@@ -1,5 +1,5 @@
 // Coordinates interaction mode, target selection, UI and action routing.
-import { initHeldObject } from './held-object.js?v=refactor1';
+import { initHeldObject } from './held-object.js?v=radiation1';
 import { initPlacement } from './placement.js?v=refactor1';
 import { initObjectImport } from './object-import.js?v=refactor1';
 export function init(ctx) {
@@ -68,9 +68,7 @@ export function init(ctx) {
       'placeObject',
       'duplicateObject',
       'deleteObject',
-      'portable',
-      'hiddenInteraction',
-      'placementType',
+      'modelProperties',
       'objectFile'
     ])
       ctx.$(id).disabled = !value;
@@ -82,44 +80,6 @@ export function init(ctx) {
     hideImportChoice();
     ctx.syncPortable();
   };
-  ctx.$('portable').onchange = () =>
-    guard(async () => {
-      const m = ctx.models.get(ctx.$('modelList').value);
-      if (!ctx.building || !m) return;
-      const value = ctx.$('portable').checked;
-      await ctx.setPortable(m.id, value);
-      m.portable = value;
-    });
-  ctx.$('hiddenInteraction').onchange = () =>
-    guard(async () => {
-      const m = ctx.models.get(ctx.$('modelList').value);
-      if (!ctx.building || !m) {
-        ctx.syncPortable();
-        return;
-      }
-      const value = ctx.$('hiddenInteraction').checked;
-      try {
-        await ctx.setHiddenInteraction(m.id, value);
-        m.hiddenInteraction = value;
-      } finally {
-        ctx.syncPortable();
-      }
-    });
-  ctx.$('placementType').onchange = () =>
-    guard(async () => {
-      const m = ctx.models.get(ctx.$('modelList').value);
-      if (!ctx.building || !m) {
-        ctx.syncPortable();
-        return;
-      }
-      const value = ctx.$('placementType').value;
-      try {
-        await ctx.setPlacementType(m.id, value);
-        m.placementType = value;
-      } finally {
-        ctx.syncPortable();
-      }
-    });
   function updateInteraction() {
     const active = !!ctx.world && ctx.mode === 'walk' && !!ctx.sceneRecord;
     const hud = ctx.$('objectHud');
@@ -137,7 +97,10 @@ export function init(ctx) {
     const btn = ctx.$('objectAction');
     btn.style.display = active ? '' : 'none';
     const heldBtn = ctx.$('heldAction');
-    heldBtn.style.display = active && ctx.pending?.hand.userData.variantNames?.length ? '' : 'none';
+    heldBtn.style.display =
+      active && (ctx.heldToolAvailable?.() || ctx.pending?.hand.userData.variantNames?.length)
+        ? ''
+        : 'none';
     heldBtn.disabled = ctx.busy;
     if (!active) return;
     const target = ctx.useTarget(),
