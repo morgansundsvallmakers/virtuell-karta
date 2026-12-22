@@ -84,7 +84,7 @@ export function init(ctx) {
       };
     });
   }
-  async function setModelProperty(id, key, value) {
+  async function setModelProperties(id, properties) {
     const d = await db();
     return new Promise((ok, no) => {
       const t = d.transaction(['models', 'modelMeta'], 'readwrite'),
@@ -96,7 +96,7 @@ export function init(ctx) {
           t.abort();
           return;
         }
-        m[key] = value;
+        Object.assign(m, properties);
         store.put(m);
         t.objectStore('modelMeta').put(modelMeta(m));
       };
@@ -156,8 +156,6 @@ export function init(ctx) {
     removeUnusedModels,
     modelMeta,
     modelData,
-    setHiddenInteraction: (id, value) => setModelProperty(id, 'hiddenInteraction', value),
-    setPortable: (id, value) => setModelProperty(id, 'portable', value),
-    setPlacementType: (id, value) => setModelProperty(id, 'placementType', value)
+    setModelProperties
   });
 }
