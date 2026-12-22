@@ -200,13 +200,13 @@ button {
   align-self: stretch;
   border-radius: 6px;
 }
-.brightnessControl {
+.viewControl {
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 3px 4px;
 }
-#brightness {
+.viewControl input[type='range'] {
   max-width: 55%;
 }
 #importChoice {
