@@ -154,7 +154,11 @@ test('holding does not disable E, and hidden targets do not show an outline', as
   setHit(null);
   ctx.updateInteraction();
   assert.equal($('doorAction').disabled, false);
-  assert.equal($('objectAction').disabled, true);
+  assert.equal($('objectAction').disabled, false); // F may arm placement anywhere
+  await $('objectAction').onclick();
+  ctx.updateInteraction();
+  assert.equal($('objectAction').disabled, true); // cannot confirm without valid surface
+  assert.equal($('doorAction').disabled, false);
   assert.equal(ctx.pending.ghost.visible, false);
   assert.equal(
     ctx.scene.children.find((n) => n.isBoxHelper || n.type === 'BoxHelper').visible,
@@ -166,6 +170,7 @@ test('placement saves rotation and changed held material state', async () => {
   const { ctx, item, saved, $, setHit } = fixture();
   await $('objectAction').onclick();
   ctx.useHeld();
+  await $('objectAction').onclick(); // visitor: enable placement first
   $('rotateHeld').onclick();
   setHit({
     object: new THREE.Object3D(),
@@ -258,4 +263,47 @@ test('E opens door while carrying, and still switches material variants', async 
   await ctx.toggleVariant(another);
   assert.equal(another.variant, 1);
   assert.equal(persisted, 1);
+});
+
+test('visitor carries without preview; F enables preview, Esc cancels it, F confirms', async () => {
+  const { ctx, item, $, setHit, saved } = fixture();
+  await $('objectAction').onclick();
+  setHit({
+    object: new THREE.Object3D(),
+    point: new THREE.Vector3(3, 0, -2),
+    face: { normal: new THREE.Vector3(0, 1, 0) }
+  });
+  ctx.updateInteraction();
+  assert.equal(ctx.pending.placing, false);
+  assert.equal(ctx.pending.ghost.visible, false);
+  assert.equal($('objectAction').disabled, false);
+  await $('objectAction').onclick();
+  assert.equal(ctx.pending.placing, true);
+  assert.equal(ctx.pending.ghost.visible, true);
+  assert.equal(saved.length, 0);
+  $('cancelHeld').onclick();
+  assert.equal(ctx.pending.placing, false);
+  assert.equal(ctx.pending.ghost.visible, false);
+  assert.equal(item.node.visible, false);
+  assert.equal(ctx.placement, null);
+  await $('objectAction').onclick();
+  await $('objectAction').onclick();
+  assert.equal(ctx.pending, null);
+  assert.equal(saved.length, 1);
+});
+test('build mode keeps direct placement preview and confirmation', async () => {
+  const { ctx, $, setHit, saved } = fixture();
+  $('buildMode').onclick();
+  await $('objectAction').onclick();
+  setHit({
+    object: new THREE.Object3D(),
+    point: new THREE.Vector3(3, 0, -2),
+    face: { normal: new THREE.Vector3(0, 1, 0) }
+  });
+  ctx.updateInteraction();
+  assert.equal(ctx.pending.placing, true);
+  assert.equal(ctx.pending.ghost.visible, true);
+  await $('objectAction').onclick();
+  assert.equal(ctx.pending, null);
+  assert.equal(saved.length, 1);
 });
