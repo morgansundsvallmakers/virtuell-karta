@@ -10,6 +10,7 @@ export function initHeldObject(ctx, { info }) {
   function cancelObject() {
     if (ctx.pending) {
       const p = ctx.pending;
+      ctx.releaseHeldTool?.(p);
       ctx.pending = null;
       try {
         if (p.original) {
@@ -72,6 +73,7 @@ export function initHeldObject(ctx, { info }) {
   function useHeld() {
     const p = ctx.pending;
     if (!p || ctx.busy || ctx.mode !== 'walk') return;
+    if (ctx.useHeldTool?.(p)) return;
     const count = p.hand.userData.variantNames?.length || 0;
     if (!count) return;
     const held = { node: p.hand };
