@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>Virtuell karta</title>
-    <link rel="stylesheet" href="./style.css?v=menu1" />
+    <link rel="stylesheet" href="./style.css?v=mouse1" />
     <script type="importmap">
       {
         "imports": {
@@ -45,9 +45,18 @@
             <button id="overview">Översikt</button>
             <button id="reset">Startposition</button>
           </div>
-          <label class="brightnessControl">
+          <label class="viewControl">
             Ljusstyrka
             <input id="brightness" type="range" min="0.5" max="3" step="0.1" value="1.5" />
+          </label>
+          <label class="viewControl">
+            Muskänslighet
+            <input id="mouseSensitivity" type="range" min="50" max="250" step="10" value="100" />
+            <output id="mouseSensitivityValue" for="mouseSensitivity">100 %</output>
+          </label>
+          <label class="viewControl">
+            <input id="invertMouseY" type="checkbox" />
+            Invertera musens Y-axel
           </label>
         </details>
         <details class="menuGroup">
@@ -162,6 +171,6 @@
       ><button id="doorAction" style="display: none">Använd (E)</button
       ><button id="heldAction" style="display: none">Använd i handen</button>
     </div>
-    <script type="module" src="./js/main.js?v=menu1"></script>
+    <script type="module" src="./js/main.js?v=mouse1"></script>
   </body>
 </html>
