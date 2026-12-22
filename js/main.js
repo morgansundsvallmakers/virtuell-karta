@@ -11,7 +11,7 @@ $('panelToggle').onclick = () => {
   $('panelToggle').setAttribute('aria-expanded', String(!closed));
 };
 import { init as init_renderer } from './renderer.js?v=refactor1';
-import { init as init_storage } from './storage.js?v=refactor1';
+import { init as init_storage } from './storage.js?v=radiation1';
 import { init as init_collision } from './collision.js?v=refactor1';
 import { init as init_player } from './player.js?v=refactor1';
 import { init as init_doors } from './doors.js?v=refactor1';
@@ -21,8 +21,10 @@ import { init as init_variants } from './variants.js?v=refactor1';
 import { init as init_cache } from './model-cache.js?v=refactor1';
 import { init as init_objects } from './objects.js?v=refactor1';
 import { init as init_library } from './library.js?v=refactor1';
-import { init as init_scenes } from './scenes.js?v=refactor1';
-import { init as init_interaction } from './interaction.js?v=refactor1';
+import { init as init_scenes } from './scenes.js?v=radiation1';
+import { init as init_interaction } from './interaction.js?v=radiation1';
+import { init as init_radiation } from './radiation.js?v=radiation1';
+import { init as init_modelProperties } from './model-properties.js?v=radiation1';
 import { init as init_diagnostics } from './diagnostics.js?v=refactor1';
 const ctx = {
   THREE,
@@ -69,6 +71,8 @@ init_objects(ctx);
 init_library(ctx);
 init_scenes(ctx);
 init_interaction(ctx);
+init_modelProperties(ctx);
+init_radiation(ctx);
 init_diagnostics(ctx);
 ctx.info();
 let last = performance.now();
@@ -82,6 +86,7 @@ ctx.renderer.setAnimationLoop((now) => {
     }
   } else if (ctx.mode === 'overview') ctx.orbit.update();
   ctx.updateInteraction();
+  ctx.updateRadiation(now);
   ctx.renderer.render(ctx.scene, ctx.camera);
   ctx.diagnosticsFrame?.(now);
 });
