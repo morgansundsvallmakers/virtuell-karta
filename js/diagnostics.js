@@ -1,9 +1,6 @@
 // Optional diagnostics. No scene scans or frame timing when disabled.
 export function init(ctx) {
-  const button = document.createElement('button');
-  button.textContent = 'Diagnostik: av';
-  button.setAttribute('aria-pressed', 'false');
-  ctx.$('objectsToggle').after(button);
+  const button = ctx.$('diagnosticsToggle');
   const panel = document.createElement('div');
   panel.hidden = true;
   panel.setAttribute('role', 'region');
@@ -66,10 +63,7 @@ export function init(ctx) {
     }
     return seen.size;
   }
-  const detailButton = document.createElement('button');
-  detailButton.textContent = 'Resurser per modell';
-  detailButton.hidden = true;
-  button.after(detailButton);
+  const detailButton = ctx.$('diagnosticsDetails');
   const detail = document.createElement('dialog');
   detail.style.cssText =
     'color:white;background:#25323d;border:1px solid #71808e;border-radius:10px;width:min(850px,94vw);max-height:85dvh;overflow:auto';
@@ -205,7 +199,6 @@ export function init(ctx) {
   button.onclick = () => {
     const enabled = panel.hidden;
     panel.hidden = !enabled;
-    detailButton.hidden = !enabled;
     if (!enabled && detail.open) detail.close();
     button.textContent = 'Diagnostik: ' + (enabled ? 'på' : 'av');
     button.setAttribute('aria-pressed', String(enabled));
