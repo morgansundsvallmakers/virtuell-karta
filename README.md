@@ -44,10 +44,10 @@ Klicka i 3D-vyn för att låsa muspekaren och se dig omkring med musen.
 | Q / T (håll ned) | Luta åt vänster / höger |
 | Höger musknapp (håll ned) | Zooma in för att titta närmare |
 | E | Använd det interaktiva föremål eller den dörr du siktar på |
-| F | Plocka upp eller placera föremålet du håller |
+| F | Plocka upp; i besöksläge visa placering med nästa F och bekräfta med F |
 | R | Rotera föremålet du håller 15° kring vertikalaxeln |
 | Vänster musknapp (med muslås) | Aktivera föremålet i handen om det har en verktygsfunktion eller materialvarianter |
-| Esc | Frigör muspekaren och avbryt pågående föremålshantering |
+| Esc | Frigör muspekaren; avbryt först placeringen i besöksläge, därefter föremålshanteringen |
 
 Du kan använda E för att exempelvis öppna en dörr även när du håller ett annat föremål i handen.
 
@@ -99,7 +99,7 @@ Samma modell kan användas flera gånger i världen utan att modellen behöver i
 
 Föremålets begränsningslåda (bounding box) snäpps mot den valda typen av yta. Modellen roteras kring vertikalaxeln, så dess grundorientering bör vara korrekt när den exporteras.
 
-Den gröna placeringsförhandsvisningen visar en giltig placering. Rött visar en ogiltig placering. I besöksläge döljs ogiltiga förhandsvisningar.
+Den gröna placeringsförhandsvisningen visar en giltig placering. Rött visar en ogiltig placering. I besöksläge visas placeringsspöket först när du trycker F medan du håller ett föremål. Tryck F igen för att bekräfta en giltig placering, eller Esc för att återgå till att bära. Ogiltiga förhandsvisningar döljs. I byggläge visas förhandsvisningen automatiskt.
 
 ### Modellegenskaper
 
