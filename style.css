@@ -21,6 +21,8 @@ canvas {
   padding: 8px;
   border-radius: 10px;
   z-index: 2;
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
 }
 button,
 a,
@@ -92,8 +94,7 @@ button {
   user-select: none;
 }
 #panelToggle {
-  display: block;
-  margin: 0 0 4px;
+  margin: 0;
   min-height: 36px;
 }
 #panel.collapsed {
@@ -101,7 +102,8 @@ button {
   width: max-content;
   padding: 6px;
 }
-#panel.collapsed #panelContent {
+#panel.collapsed #panelContent,
+#panel.collapsed #buildMode {
   display: none;
 }
 #panel.collapsed #panelToggle {
@@ -156,9 +158,71 @@ button {
   }
 }
 #objectsPanel {
-  margin-top: 5px;
-  border-top: 1px solid #71808e;
-  padding-top: 5px;
+  min-width: 0;
+}
+.panelHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+#panel.collapsed .panelHeader {
+  margin-bottom: 0;
+}
+.menuGroup {
+  border-top: 1px solid #43515f;
+  padding: 4px 0;
+}
+.menuGroup summary {
+  cursor: pointer;
+  padding: 6px 4px;
+  font-weight: 600;
+  color: #e4ecf1;
+}
+.menuGroup[open] summary {
+  margin-bottom: 4px;
+}
+.menuRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin: 0 0 5px;
+}
+.menuRow button,
+.menuRow .file {
+  margin: 0;
+}
+#modelList {
+  flex: 1 1 180px;
+  min-width: 0;
+  align-self: stretch;
+  border-radius: 6px;
+}
+.brightnessControl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 4px;
+}
+#brightness {
+  max-width: 55%;
+}
+#importChoice {
+  padding: 8px;
+  margin: 6px 0;
+  border: 1px solid #71808e;
+  border-radius: 6px;
+}
+#objectInfo {
+  padding: 4px;
+}
+#panel button:disabled {
+  opacity: 0.5;
+}
+#panel [hidden] {
+  display: none !important;
 }
 #objectsPanel select,
 #objectsPanel input[type='text'] {
