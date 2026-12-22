@@ -46,7 +46,7 @@ Klicka i 3D-vyn för att låsa muspekaren och se dig omkring med musen.
 | E | Använd det interaktiva föremål eller den dörr du siktar på |
 | F | Plocka upp eller placera föremålet du håller |
 | R | Rotera föremålet du håller 15° kring vertikalaxeln |
-| Vänster musknapp (med muslås) | Aktivera föremålet i handen om det har materialvarianter |
+| Vänster musknapp (med muslås) | Aktivera föremålet i handen om det har en verktygsfunktion eller materialvarianter |
 | Esc | Frigör muspekaren och avbryt pågående föremålshantering |
 
 Du kan använda E för att exempelvis öppna en dörr även när du håller ett annat föremål i handen.
@@ -84,7 +84,7 @@ Applikationen startar i besöksläge. Klicka på lägesknappen för att växla t
 2. Växla till **Byggläge** och öppna panelen **Föremål**.
 3. Klicka på **Importera föremål (GLB)**.
 4. Välj om modellen ska placeras direkt eller bara sparas i modellbiblioteket.
-5. Välj önskad placeringstyp för modellen. Om du håller modellen redan, avbryt först och välj sedan **Placera i världen**.
+5. Öppna **Modellegenskaper** och välj önskad placeringstyp för modellen. Om du håller modellen redan, avbryt först och välj sedan **Placera i världen**.
 6. Sikta på placeringsytan. Rotera vid behov med R och placera med F.
 
 Samma modell kan användas flera gånger i världen utan att modellen behöver importeras på nytt. Du kan också sikta på ett befintligt föremål och välja **Kopiera i sikte** eller **Ta bort i sikte** i byggläge.
@@ -103,9 +103,13 @@ Den gröna placeringsförhandsvisningen visar en giltig placering. Rött visar e
 
 ### Modellegenskaper
 
+Öppna dialogen **Modellegenskaper** i byggläge, med önskad modell vald i listan. Spara för att tillämpa ändringarna.
+
 - **Kan bäras i besöksläge:** gör modellen möjlig att plocka upp även i besöksläge.
 - **Dold interaktionsmarkering i besöksläge:** döljer begränsningslådans markering för modellen i besöksläge. Föremålet i sig döljs inte, och funktionen tar inte bort interaktionsmöjligheten.
 - **Placering:** anger vilken typ av yta modellen snäpps mot.
+- **Simulerad strålkälla:** anger om modellen bidrar till den virtuella strålningssignalen och vid vilket simulerat referensvärde.
+- **Verktygsfunktion:** välj dosratsmätare för ett föremål som ska kunna mäta den simulerade signalen.
 
 Egenskaperna hör till modellen i biblioteket och gäller dess placerade exemplar.
 
@@ -113,7 +117,7 @@ Via **Hantera modellbibliotek** kan du se modellernas filstorlek och antal exemp
 
 ## Interaktiva föremål
 
-E används för att aktivera det du siktar på. Vänsterklick med muslås, eller knappen **Använd i handen**, används för föremålet du håller när det har en tillgänglig materialvariant.
+E används för att aktivera det du siktar på. Vänsterklick med muslås, eller knappen **Använd i handen**, används för föremålet du håller när det har en verktygsfunktion eller en tillgänglig materialvariant.
 
 Exempel på befintlig interaktion:
 
@@ -122,6 +126,12 @@ Exempel på befintlig interaktion:
 - Föremål som kan plockas upp, flyttas och placeras tillbaka.
 
 Materialväxling bygger på glTF-tillägget `KHR_materials_variants`. Dörrar behöver särskild information i grundmodellen. En vanlig importerad GLB blir inte automatiskt en fungerande dörr eller ett mätinstrument.
+
+### Prova simulerad strålning
+
+Importera ett föremål, välj det i biblioteket och aktivera **Simulerad strålkälla** i Modellegenskaper. Ange ett fiktivt dosratvärde vid en meters avstånd och placera ut föremålet. Välj en annan modell som **Dosratsmätare**, markera den som bärbar och placera den i världen. I besöksläge plockar du upp instrumentet med F och slår på/av med vänsterklick (eller **Använd i handen**). E fungerar fortfarande för dörrar och andra föremål.
+
+Instrument med en UV-mappad mesh kallad `instrument_display` får en uppdaterad display; övriga modeller får en enkel avläsning på skärmen. Mätningen stängs av när instrumentet ställs ned eller avbryts. Den förenklade spelmodellen summerar fiktiva avståndsberoende signaler, utan skärmning, bakgrund eller realistisk instrumentrespons. Värdena är aldrig verkliga mätningar.
 
 ## Spara, exportera och återställ
 
@@ -174,6 +184,6 @@ Se **[ARCHITECTURE.md](ARCHITECTURE.md)** för kodstruktur, modulernas ansvar, b
 
 Projektet utvecklas stegvis med målet att behålla generell användbarhet, enkel hantering och en överblickbar kodbas.
 
-Exempel på möjliga framtida tillämpningar är virtuella utbildningsövningar, uppgifter med interaktiva verktyg och simulerade mätinstrument. Strålningssimulering är exempelvis en planerad funktion, inte en färdig mätfunktion.
+Exempel på möjliga framtida tillämpningar är virtuella utbildningsövningar, uppgifter med interaktiva verktyg och simulerade mätinstrument. Den enkla strålningssimuleringen är ett första exempel; modellen är inte validerad för verkliga mätningar.
 
 Applikationen är fortfarande under utveckling. Den är inte avsedd att ersätta professionella mät-, säkerhets- eller utbildningssystem utan särskild validering.
