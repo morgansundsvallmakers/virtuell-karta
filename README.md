@@ -139,7 +139,7 @@ Instrument med en UV-mappad mesh kallad `instrument_display` får en uppdaterad 
 
 ## Spara, exportera och återställ
 
-Applikationen lagrar egna importmodeller och scener lokalt i webbläsarens IndexedDB. Det finns ingen serverbaserad lagring eller automatisk synkronisering mellan datorer.
+Applikationen lagrar egna importmodeller och scener lokalt i webbläsarens IndexedDB. Det finns ingen serverbaserad lagring eller automatisk synkronisering mellan datorer. Vid vanlig sidstart läses den senaste egna världen och dess föremål in automatiskt om en sådan finns sparad. Annars visas startvyn. Direktlänken med `?demo` startar alltid demovärlden.
 
 - **Spara scen:** sparar den aktuella scenen lokalt.
 - **Senaste egen värld:** återställer den senast sparade egna världen med tillhörande föremål.
