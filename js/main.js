@@ -20,12 +20,12 @@ import { init as init_world } from './world.js?v=refactor1';
 import { init as init_variants } from './variants.js?v=refactor1';
 import { init as init_cache } from './model-cache.js?v=refactor1';
 import { init as init_objects } from './objects.js?v=refactor1';
-import { init as init_library } from './library.js?v=refactor1';
+import { init as init_library } from './library.js?v=menu1';
 import { init as init_scenes } from './scenes.js?v=radiation1';
-import { init as init_interaction } from './interaction.js?v=carry1';
+import { init as init_interaction } from './interaction.js?v=menu1';
 import { init as init_radiation } from './radiation.js?v=carry1';
 import { init as init_modelProperties } from './model-properties.js?v=radiation1';
-import { init as init_diagnostics } from './diagnostics.js?v=refactor1';
+import { init as init_diagnostics } from './diagnostics.js?v=menu1';
 const ctx = {
   THREE,
   GLTFLoader,
