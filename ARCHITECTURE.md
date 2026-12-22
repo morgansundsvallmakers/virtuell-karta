@@ -54,6 +54,8 @@ in i `interaction.js`.
 
 Vid sidstart anropas `startScene` efter modulinitieringen, via samma `guard` som manuella scenåtgärder. Direktlänken till demo har företräde. Vanlig start utan egen sparad värld är inte ett fel. Misslyckad återställning av föremål lämnar ingen aktiv, ofullständig scen som kan sparas över den tidigare.
 
+Väggplacering använder ytans normal (riktad mot besökaren) för automatisk rotation kring Y, med modellens +Z som framsida. Manuell R-rotation är en relativ vinkel för väggföremål. Begränsningslådan beräknas i väggens koordinatsystem för snäppning även på diagonala väggar. Den slutliga absoluta rotationen sparas i det befintliga scenfältet `rotation`.
+
 ## Utveckling och tester
 
 Med Node.js installerat, kör från repots rot:
