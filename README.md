@@ -101,7 +101,7 @@ Samma modell kan användas flera gånger i världen utan att modellen behöver i
 | Vägg | Tavlor, skyltar, väggmonterad utrustning |
 | Tak | Taklampor och andra takmonterade föremål |
 
-Föremålets begränsningslåda (bounding box) snäpps mot den valda typen av yta. Modellen roteras kring vertikalaxeln, så dess grundorientering bör vara korrekt när den exporteras.
+Föremålets begränsningslåda (bounding box) snäpps mot den valda typen av yta. Modellen roteras kring vertikalaxeln, så dess grundorientering bör vara korrekt när den exporteras. Väggföremål riktas automatiskt med framsidan (+Z) ut från den vägg man siktar på. R justerar rotationen i steg om 15° relativt väggen. När ett väggföremål plockas upp på nytt eller kopieras återgår förhandsvisningen till automatisk orientering; avbrytning ändrar inte den ursprungliga placeringen. Redan placerade föremål ändras inte vid inläsning. Golv- och takföremål behåller tidigare rotationsbeteende.
 
 Den gröna placeringsförhandsvisningen visar en giltig placering. Rött visar en ogiltig placering. I besöksläge visas placeringsspöket först när du trycker F medan du håller ett föremål. Tryck F igen för att bekräfta en giltig placering, eller Esc för att återgå till att bära. Ogiltiga förhandsvisningar döljs. I byggläge visas förhandsvisningen automatiskt.
 
