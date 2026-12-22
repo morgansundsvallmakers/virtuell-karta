@@ -4,12 +4,29 @@ export function init(ctx) {
   // The demo has its own persistent scene. Never change the private "latest" world.
   const DEMO_SCENE = 'demo-makerspace',
     DEMO_ASSET = 'demo-makerspace-v5';
-  async function latest() {
+  async function latest({ optional = false } = {}) {
+    if (optional && ctx.world) return;
+    await ctx.libraryReady;
     const data = await ctx.getRecord('world', 'latest');
-    if (!data) throw Error('Ingen sparad egen värld ännu.');
+    if (!data) {
+      if (optional) return;
+      throw Error('Ingen sparad egen värld ännu.');
+    }
     await ctx.load(data);
-    await restoreScene(data);
+    try {
+      await restoreScene(data);
+    } catch (e) {
+      // Do not allow a partially restored scene to overwrite the saved scene.
+      ctx.sceneRecord = null;
+      ctx.clearObjects();
+      throw e;
+    }
     ctx.status('Egen värld inläst.');
+  }
+  function startScene(params) {
+    if (params.has('demo')) return ctx.guard(demo);
+    if (params.has('local')) return ctx.guard(latest);
+    return ctx.guard(() => latest({ optional: true }));
   }
   async function demo() {
     await ctx.libraryReady;
@@ -97,8 +114,9 @@ export function init(ctx) {
       return;
     }
     ctx.clearObjects();
-    ctx.sceneRecord = saved;
+    ctx.sceneRecord = null;
     for (const rec of saved.objects || []) await ctx.makeInstance(rec);
+    ctx.sceneRecord = saved;
     ctx.info();
   }
 
@@ -219,5 +237,5 @@ export function init(ctx) {
       ctx.status('Scen importerad och sparad.');
     });
 
-  Object.assign(ctx, { latest, demo, persist, replaceBase, restoreScene });
+  Object.assign(ctx, { latest, demo, startScene, persist, replaceBase, restoreScene });
 }
