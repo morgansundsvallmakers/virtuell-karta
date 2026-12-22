@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>Virtuell karta</title>
-    <link rel="stylesheet" href="./style.css?v=radiation1" />
+    <link rel="stylesheet" href="./style.css?v=menu1" />
     <script type="importmap">
       {
         "imports": {
@@ -16,51 +16,74 @@
   </head>
   <body>
     <div id="panel">
-      <button id="panelToggle" aria-expanded="true" aria-controls="panelContent">
-        Dölj verktyg ▴
-      </button>
+      <div class="panelHeader">
+        <button id="panelToggle" aria-expanded="true" aria-controls="panelContent">
+          Dölj verktyg ▴
+        </button>
+        <button id="buildMode" aria-pressed="false">Besöksläge</button>
+      </div>
       <div id="panelContent">
-        <label class="file" for="file">Importera GLB</label
-        ><input id="file" type="file" accept=".glb,model/gltf-binary" /><button id="local">
-          Senaste egen värld</button
-        ><button id="demo">Demo</button><button id="walk">Gå omkring</button
-        ><button id="overview">Översikt</button><button id="reset">Startposition</button
-        ><label style="display: inline-flex; align-items: center; gap: 6px; padding: 4px"
-          >Ljusstyrka
-          <input id="brightness" type="range" min="0.5" max="3" step="0.1" value="1.5" /></label
-        ><button id="buildMode" aria-pressed="false">Besöksläge</button
-        ><button id="objectsToggle">Föremål</button>
-        <div id="objectsPanel" hidden>
-          <button type="button" id="importObjectButton">Importera föremål (GLB)</button
-          ><input id="objectFile" type="file" accept=".glb,model/gltf-binary" /><select
-            id="modelList"
-            aria-label="Modellbibliotek"
-          ></select
-          ><button id="modelProperties">Modellegenskaper</button>
-          <button id="placeObject">Placera i världen</button>
-          <button id="duplicateObject">Kopiera i sikte</button
-          ><button id="deleteObject">Ta bort i sikte</button
-          ><button id="saveScene">Spara scen</button><button id="exportScene">Exportera scen</button
-          ><label class="file" for="sceneFile">Importera scen</label
-          ><input id="sceneFile" type="file" accept=".json" />
-          <div
-            id="importChoice"
-            hidden
-            style="padding: 8px; margin: 6px 0; border: 1px solid #71808e; border-radius: 6px"
-          >
-            <div id="importMessage" role="status"></div>
-            <button id="importPlace">Placera i världen nu</button
-            ><button id="importKeep">Behåll endast i biblioteket</button>
+        <details class="menuGroup" open>
+          <summary>Värld och scen</summary>
+          <div class="menuRow">
+            <label class="file" for="file">Importera värld</label>
+            <input id="file" type="file" accept=".glb,model/gltf-binary" />
+            <button id="local">Senaste egen värld</button>
+            <button id="demo">Demo</button>
           </div>
-          <div id="objectInfo"></div>
-          <small
-            >Byggläge: välj en modell och tryck Placera i världen, eller sikta på ett föremål. F
-            plockar upp/placerar, R roterar, Esc avbryter. Besöksläge: F plockar upp, visar
-            placeringen och bekräftar den.</small
-          >
-        </div>
+          <div class="menuRow">
+            <label class="file" for="sceneFile">Importera scen</label>
+            <input id="sceneFile" type="file" accept=".json" />
+            <button id="exportScene">Exportera scen</button>
+            <button id="saveScene">Spara scen</button>
+          </div>
+        </details>
+        <details class="menuGroup" open>
+          <summary>Vy</summary>
+          <div class="menuRow">
+            <button id="walk">Gå omkring</button>
+            <button id="overview">Översikt</button>
+            <button id="reset">Startposition</button>
+          </div>
+          <label class="brightnessControl">
+            Ljusstyrka
+            <input id="brightness" type="range" min="0.5" max="3" step="0.1" value="1.5" />
+          </label>
+        </details>
+        <details class="menuGroup">
+          <summary id="objectsToggle">Föremål och modellbibliotek</summary>
+          <div id="objectsPanel">
+            <div class="menuRow">
+              <button type="button" id="importObjectButton">Importera föremål (GLB)</button>
+              <select id="modelList" aria-label="Modellbibliotek"></select>
+              <input id="objectFile" type="file" accept=".glb,model/gltf-binary" />
+            </div>
+            <div class="menuRow">
+              <button id="modelProperties">Modellegenskaper</button>
+              <button id="modelLibrary">Hantera modellbibliotek</button>
+            </div>
+            <div class="menuRow">
+              <button id="placeObject">Placera i världen</button>
+              <button id="duplicateObject">Kopiera i sikte</button>
+              <button id="deleteObject">Ta bort i sikte</button>
+            </div>
+            <div id="importChoice" hidden>
+              <div id="importMessage" role="status"></div>
+              <button id="importPlace">Placera i världen nu</button>
+              <button id="importKeep">Behåll endast i biblioteket</button>
+            </div>
+            <div id="objectInfo"></div>
+          </div>
+        </details>
+        <details class="menuGroup">
+          <summary>Diagnostik</summary>
+          <div class="menuRow">
+            <button id="diagnosticsToggle" aria-pressed="false">Diagnostik: av</button>
+            <button id="diagnosticsDetails">Resurser per modell</button>
+          </div>
+        </details>
         <div id="status">Besök demovärlden eller läs in en egen GLB-värld.</div>
-        <details>
+        <details class="menuGroup">
           <summary>Hjälp</summary>
           <div id="hint">
             WASD/pilar och mus. Håll Shift för att springa, mellanslag för att hoppa. C växlar
@@ -139,6 +162,6 @@
       ><button id="doorAction" style="display: none">Använd (E)</button
       ><button id="heldAction" style="display: none">Använd i handen</button>
     </div>
-    <script type="module" src="./js/main.js?v=carry1"></script>
+    <script type="module" src="./js/main.js?v=menu1"></script>
   </body>
 </html>
