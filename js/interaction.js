@@ -51,9 +51,6 @@ export function init(ctx) {
   const { hold, cancelObject, useHeld, rotateHeld } = initHeldObject(ctx, { info });
   const { updatePlacement } = initPlacement(ctx, { rayHit });
   const { hideImportChoice } = initObjectImport(ctx, { guard, hold });
-  ctx.$('objectsToggle').onclick = () => {
-    ctx.$('objectsPanel').hidden = !ctx.$('objectsPanel').hidden;
-  };
   function allowed(item) {
     return item && (ctx.building || ctx.isPortable(ctx.models.get(item.modelId)));
   }
