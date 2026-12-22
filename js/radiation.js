@@ -83,16 +83,16 @@ export function init(ctx) {
       d.g.fillRect(0, 0, 512, 256);
       d.g.fillStyle = '#17251a';
       d.g.textAlign = 'center';
-      d.g.font = '32px sans-serif';
-      d.g.fillText('SIMULERAD', 256, 45);
-      d.g.font = 'bold 68px monospace';
+      d.g.font = '29px sans-serif';
+      d.g.fillText('SIMULERAD', 256, 37);
+      d.g.font = 'bold 138px monospace';
       if (s.on) {
         // Limit visible text length, including sums from many sources.
         const text = value >= 100000 ? value.toExponential(2) : number;
-        d.g.fillText(text, 256, 150, 490);
-        d.g.font = '42px sans-serif';
-        d.g.fillText('µSv/h', 256, 220);
-      } else d.g.fillText('AV', 256, 150);
+        d.g.fillText(text, 256, 164, 490);
+        d.g.font = '38px sans-serif';
+        d.g.fillText('µSv/h', 256, 229);
+      } else d.g.fillText('AV', 256, 164);
       d.texture.needsUpdate = true;
       hud.hidden = true;
     } else {
