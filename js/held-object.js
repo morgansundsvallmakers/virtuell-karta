@@ -46,6 +46,9 @@ export function initHeldObject(ctx, { info }) {
     const factor = Math.min(1, 0.24 / Math.max(size.x, size.y, size.z, 0.001));
     hand.scale.setScalar(factor);
     hand.position.set(0.23, -0.27, -0.55);
+    const placementType = ctx.placementType(ctx.models.get(id));
+    // Wall placements start with the front facing out, regardless of the previous world yaw.
+    if (placementType === 'wall') rotation = 0;
     hand.rotation.y = rotation;
     ctx.camera.add(hand);
     ctx.scene.add(ghost);
@@ -57,7 +60,7 @@ export function initHeldObject(ctx, { info }) {
       hand,
       ghost,
       ghostMaterial,
-      placementType: ctx.placementType(ctx.models.get(id)),
+      placementType,
       boundsByRotation: new Map(),
       variant: original?.variant || 0,
       placing: ctx.building
