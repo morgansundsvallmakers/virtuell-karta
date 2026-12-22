@@ -23,7 +23,7 @@ importkartan i `index.html`. Ingen byggprocess behövs för GitHub Pages.
 | `model-cache.js` | Återanvändning och frigöring av modellresurser. |
 | `library.js` | Modellbibliotek, modellegenskaper och rensning av oanvända modeller. |
 | `storage.js` | IndexedDB, metadata, modelldata och transaktioner. |
-| `scenes.js` | Spara/läsa scen, demo, import/export och byte av grundvärld. |
+| `scenes.js` | Startinläsning, spara/läsa scen, demo, import/export och byte av grundvärld. |
 | `model-properties.js` | Samlad dialog och atomisk lagring av modellegenskaper. |
 | `radiation.js` | Fiktiv strålningssignal, användning av dosratsmätaren och temporär displaytextur. |
 | `diagnostics.js` | Valfri mätning av renderings- och minnesresurser. |
@@ -51,6 +51,8 @@ Modellegenskaperna för simulerade strålkällor och verktyg sparas i modellmeta
 rör rendering eller interaktion ska normalt inte kräva ändringar av sparade
 scener. Nya spelmekaniska system bör få egna moduler i stället för att växa
 in i `interaction.js`.
+
+Vid sidstart anropas `startScene` efter modulinitieringen, via samma `guard` som manuella scenåtgärder. Direktlänken till demo har företräde. Vanlig start utan egen sparad värld är inte ett fel. Misslyckad återställning av föremål lämnar ingen aktiv, ofullständig scen som kan sparas över den tidigare.
 
 ## Utveckling och tester
 
