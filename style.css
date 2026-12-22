@@ -212,3 +212,57 @@ button {
 #aim {
   font-size: 20px;
 }
+
+#modelPropertiesDialog {
+  background: #25323d;
+  color: white;
+  border: 1px solid #71808e;
+  border-radius: 10px;
+  width: min(440px, 92vw);
+  max-height: 85dvh;
+  overflow: auto;
+}
+#modelPropertiesDialog::backdrop {
+  background: #0008;
+}
+#modelPropertiesForm {
+  display: grid;
+  gap: 10px;
+}
+#modelPropertiesForm h2,
+#modelPropertiesForm p {
+  margin: 0;
+}
+#modelPropertiesForm fieldset {
+  display: grid;
+  gap: 8px;
+  border: 1px solid #71808e;
+}
+#modelPropertiesForm select,
+#modelPropertiesForm input[type='number'] {
+  background: #18212a;
+  color: white;
+  border: 1px solid #71808e;
+  border-radius: 4px;
+  padding: 8px;
+  max-width: 100%;
+}
+#propertiesError {
+  color: #ffb7b7;
+}
+#propertiesError:empty {
+  display: none;
+}
+#radiationHud {
+  position: fixed;
+  top: 65%;
+  right: 12px;
+  color: #dcedc5;
+  background: #18212ae8;
+  padding: 8px 12px;
+  border-radius: 6px;
+  pointer-events: none;
+  z-index: 1;
+  white-space: pre-line;
+  font-variant-numeric: tabular-nums;
+}
