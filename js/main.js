@@ -21,7 +21,7 @@ import { init as init_variants } from './variants.js?v=refactor1';
 import { init as init_cache } from './model-cache.js?v=refactor1';
 import { init as init_objects } from './objects.js?v=refactor1';
 import { init as init_library } from './library.js?v=menu1';
-import { init as init_scenes } from './scenes.js?v=radiation1';
+import { init as init_scenes } from './scenes.js?v=autoload1';
 import { init as init_interaction } from './interaction.js?v=menu1';
 import { init as init_radiation } from './radiation.js?v=carry1';
 import { init as init_modelProperties } from './model-properties.js?v=radiation1';
@@ -95,6 +95,4 @@ addEventListener('resize', () => {
   ctx.camera.updateProjectionMatrix();
   ctx.renderer.setSize(innerWidth, innerHeight);
 });
-const params = new URLSearchParams(location.search);
-if (params.has('demo')) ctx.guard(ctx.demo);
-else if (params.has('local')) ctx.guard(ctx.latest);
+ctx.startScene(new URLSearchParams(location.search));
