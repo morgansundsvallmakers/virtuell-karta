@@ -43,7 +43,7 @@ de lokala funktioner som behövs:
 
 `ctx.pending.original` refererar till ett redan placerat föremål som tillfälligt
 döljs och saknar kollision under tiden det hålls. Vid avbrytning återställs
-det; vid F-placering uppdaterar samordnaren instansen och sparar scenen.
+det; vid F-placering uppdaterar samordnaren instansen och sparar scenen. I besöksläge skiljer `ctx.pending.placing` mellan bärande och placeringsförhandsvisning; F växlar till placering och nästa F bekräftar, Esc avbryter förhandsvisningen utan att släppa föremålet. Byggläge använder direkt placering.
 E använder omgivningen även när `ctx.pending` finns. Vänsterklick med
 muslås aktiverar föremålet i handen om det har materialvarianter.
 
