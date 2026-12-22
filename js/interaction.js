@@ -1,5 +1,5 @@
 // Coordinates interaction mode, target selection, UI and action routing.
-import { initHeldObject } from './held-object.js?v=radiation1';
+import { initHeldObject } from './held-object.js?v=carry1';
 import { initPlacement } from './placement.js?v=refactor1';
 import { initObjectImport } from './object-import.js?v=refactor1';
 export function init(ctx) {
@@ -88,8 +88,10 @@ export function init(ctx) {
     outline.visible = false;
     ctx.aimed = null;
     ctx.placement = null;
-    ctx.$('rotateHeld').style.display = active && ctx.pending ? '' : 'none';
-    ctx.$('cancelHeld').style.display = active && ctx.pending ? '' : 'none';
+    ctx.$('rotateHeld').style.display = active && ctx.pending?.placing ? '' : 'none';
+    const cancelBtn = ctx.$('cancelHeld');
+    cancelBtn.style.display = active && ctx.pending ? '' : 'none';
+    cancelBtn.textContent = !ctx.building && ctx.pending?.placing ? 'Avbryt placering' : 'Avbryt';
     const useBtn = ctx.$('doorAction');
     useBtn.textContent = 'Använd (E)';
     useBtn.style.display = active ? '' : 'none';
@@ -109,14 +111,16 @@ export function init(ctx) {
       !ctx.building && ctx.models.get(item?.modelId)?.hiddenInteraction === true;
     useBtn.disabled = !canUse || ctx.busy;
     if (ctx.pending) {
-      const valid = updatePlacement();
+      const placing = ctx.pending.placing;
+      const valid = placing ? updatePlacement() : false;
+      if (!placing) ctx.pending.ghost.visible = false;
       if (target && !hidden(target.item)) {
         outline.setFromObject(target.node);
         outline.visible = true;
         outline.material.color.setHex(0x75d8ff);
       }
-      btn.textContent = 'Placera (F)';
-      btn.disabled = !valid || ctx.busy;
+      btn.textContent = placing ? 'Placera (F)' : 'Ställ ned (F)';
+      btn.disabled = ctx.busy || (placing && !valid);
       return;
     }
     const hit = rayHit(2.5);
@@ -139,6 +143,11 @@ export function init(ctx) {
     updateInteraction();
     if (!ctx.pending) {
       if (allowed(ctx.aimed)) await hold(ctx.aimed.modelId, ctx.aimed, ctx.aimed.rotation);
+      return;
+    }
+    if (!ctx.pending.placing) {
+      ctx.pending.placing = true;
+      updateInteraction();
       return;
     }
     if (!ctx.placement) return;
@@ -186,17 +195,26 @@ export function init(ctx) {
   ctx.$('heldAction').onclick = useHeld;
   ctx.$('objectAction').onclick = () => guard(act);
   ctx.$('rotateHeld').onclick = rotateHeld;
-  ctx.$('cancelHeld').onclick = () => {
-    if (!ctx.busy) cancelObject();
-  };
+  function cancelAction() {
+    if (ctx.busy) return;
+    if (!ctx.building && ctx.pending?.placing) {
+      ctx.pending.placing = false;
+      ctx.pending.ghost.visible = false;
+      ctx.placement = null;
+      updateInteraction();
+      return;
+    }
+    cancelObject();
+  }
+  ctx.$('cancelHeld').onclick = cancelAction;
   addEventListener('keydown', (e) => {
     if (e.repeat || ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target?.tagName)) return;
-    if (e.code === 'Escape' && !ctx.busy) cancelObject();
+    if (e.code === 'Escape') cancelAction();
     if (e.code === 'KeyF' && ctx.mode === 'walk') {
       e.preventDefault();
       guard(act);
     }
-    if (e.code === 'KeyR' && ctx.pending) {
+    if (e.code === 'KeyR' && ctx.pending?.placing) {
       e.preventDefault();
       rotateHeld();
     }
