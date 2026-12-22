@@ -57,13 +57,17 @@ På pekskärm drar du i 3D-vyn för att titta omkring. Använd pilknapparna för
 
 1. Skapa eller ta fram en 3D-modell av exempelvis ett hus, ett kontor eller en verkstad.
 2. Exportera modellen som en GLB-fil. Använd verklig skala, där en enhet motsvarar en meter, och Y-axeln är uppåt.
-3. Klicka på **Importera GLB** och välj din grundmodell.
+3. Klicka på **Importera värld** och välj din grundmodell.
 4. Välj **Gå omkring** för att utforska miljön.
 5. Använd **Översikt** för att se miljön utifrån och **Startposition** för att återgå till startpunkten i gångläget.
 
 Grundmodellen bör innehålla byggnadens fasta delar, till exempel väggar, golv, tak och trappor. Möbler, skyltar och annan utrustning kan sedan läggas till som separata föremål.
 
 En ny grundmodell ersätter den aktuella egna grundvärlden, men befintliga föremålsplaceringar behålls. Vid uppdatering av en byggnad bör därför skala, orientering och koordinatsystem vara oförändrade. Exportera en säkerhetskopia före större ändringar.
+
+## Verktygspanelen
+
+Menyn är uppdelad i fällbara grupper: **Värld och scen**, **Vy**, **Föremål och modellbibliotek**, **Diagnostik** och **Hjälp**. Import och export av kompletta scener ligger under Värld och scen. Lägesväljaren finns överst, bredvid knappen för att dölja verktygen.
 
 ## Byggläge och besöksläge
 
@@ -81,7 +85,7 @@ Applikationen startar i besöksläge. Klicka på lägesknappen för att växla t
 ### Importera och placera föremål
 
 1. Läs in en värld och välj **Gå omkring**.
-2. Växla till **Byggläge** och öppna panelen **Föremål**.
+2. Växla till **Byggläge** och öppna gruppen **Föremål och modellbibliotek**.
 3. Klicka på **Importera föremål (GLB)**.
 4. Välj om modellen ska placeras direkt eller bara sparas i modellbiblioteket.
 5. Öppna **Modellegenskaper** och välj önskad placeringstyp för modellen. Om du håller modellen redan, avbryt först och välj sedan **Placera i världen**.
@@ -148,7 +152,9 @@ Demovärlden och den egna världen sparas separat. Ytterligare egna världar kan
 
 ## Prestanda och diagnostik
 
-Använd knappen **Diagnostik** när du behöver undersöka prestanda. Den visar bland annat bildfrekvens, renderingsanrop, trianglar och uppskattad resursanvändning. **Resurser per modell** hjälper dig att identifiera modeller med stora texturer, komplex geometri eller omfattande kollisionsdata.
+Öppna gruppen **Diagnostik** och slå på diagnostiken när du behöver undersöka prestanda. Den visar bland annat bildfrekvens, renderingsanrop, trianglar och uppskattad resursanvändning. **Resurser per modell** hjälper dig att identifiera modeller med stora texturer, komplex geometri eller omfattande kollisionsdata.
+
+Resurser per modell kan också öppnas för en enstaka kontroll utan att slå på den kontinuerliga diagnostiken.
 
 För bästa prestanda:
 
