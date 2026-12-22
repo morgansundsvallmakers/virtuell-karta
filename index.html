@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>Virtuell karta</title>
-    <link rel="stylesheet" href="./style.css?v=refactor1" />
+    <link rel="stylesheet" href="./style.css?v=radiation1" />
     <script type="importmap">
       {
         "imports": {
@@ -36,17 +36,9 @@
             id="modelList"
             aria-label="Modellbibliotek"
           ></select
-          ><label for="placementType">Placering: </label
-          ><select id="placementType">
-            <option value="floor">Horisontell yta</option>
-            <option value="wall">Vägg</option>
-            <option value="ceiling">Tak</option></select
-          ><button id="placeObject">Placera i världen</button
-          ><label><input id="portable" type="checkbox" /> Kan bäras i besöksläge</label
-          ><label
-            ><input id="hiddenInteraction" type="checkbox" /> Dold interaktionsmarkering i
-            besöksläge</label
-          ><button id="duplicateObject">Kopiera i sikte</button
+          ><button id="modelProperties">Modellegenskaper</button>
+          <button id="placeObject">Placera i världen</button>
+          <button id="duplicateObject">Kopiera i sikte</button
           ><button id="deleteObject">Ta bort i sikte</button
           ><button id="saveScene">Spara scen</button><button id="exportScene">Exportera scen</button
           ><label class="file" for="sceneFile">Importera scen</label
@@ -76,14 +68,57 @@
             vänster eller höger. Håll höger musknapp eller Zooma för att titta närmare. Sikta på en
             dörr eller ett interaktivt föremål och tryck E för att använda det, även när du håller
             något. Vänsterklick (med muslås) eller Använd i handen aktiverar föremålet i handen om
-            det har materialvarianter. F plockar upp/ställer ned föremål, R roterar, Esc avbryter.
-            Klicka i vyn för muslås, Esc frigör musen. På mobil: dra i vyn för att titta och håll
-            pilknapparna för att gå. I översikten: dra för att rotera, zooma med hjul eller två
-            fingrar.
+            det har materialvarianter eller en verktygsfunktion. F plockar upp/ställer ned föremål,
+            R roterar, Esc avbryter. Klicka i vyn för muslås, Esc frigör musen. På mobil: dra i vyn
+            för att titta och håll pilknapparna för att gå. I översikten: dra för att rotera, zooma
+            med hjul eller två fingrar.
           </div>
         </details>
       </div>
     </div>
+    <dialog id="modelPropertiesDialog">
+      <form id="modelPropertiesForm">
+        <h2>Modellegenskaper</h2>
+        <p id="propertiesModelName"></p>
+        <label for="placementType">Placering</label>
+        <select id="placementType">
+          <option value="floor">Horisontell yta</option>
+          <option value="wall">Vägg</option>
+          <option value="ceiling">Tak</option>
+        </select>
+        <label><input id="portable" type="checkbox" /> Kan bäras i besöksläge</label>
+        <label
+          ><input id="hiddenInteraction" type="checkbox" /> Dold interaktionsmarkering i
+          besöksläge</label
+        >
+        <fieldset>
+          <legend>Simulerad strålning</legend>
+          <label><input id="radiationSource" type="checkbox" /> Simulerad strålkälla</label>
+          <label for="doseRateAt1m">Simulerad dosrat vid 1 m (µSv/h)</label>
+          <input
+            id="doseRateAt1m"
+            type="number"
+            min="0"
+            max="1000000"
+            step="any"
+            value="1"
+            required
+          />
+          <small>Enbart spelvärden; ingen verklig mätning eller skärmning.</small>
+        </fieldset>
+        <label for="toolType">Verktygsfunktion</label>
+        <select id="toolType">
+          <option value="none">Ingen</option>
+          <option value="dose-rate-meter">Dosratsmätare</option>
+        </select>
+        <p id="propertiesError" role="alert"></p>
+        <div>
+          <button id="saveProperties" type="submit">Spara</button
+          ><button id="cancelProperties" type="button">Avbryt</button>
+        </div>
+      </form>
+    </dialog>
+    <div id="radiationHud" hidden></div>
     <div id="aim" hidden>+</div>
     <div id="objectHud" hidden></div>
     <div id="pad">
@@ -103,6 +138,6 @@
       ><button id="doorAction" style="display: none">Använd (E)</button
       ><button id="heldAction" style="display: none">Använd i handen</button>
     </div>
-    <script type="module" src="./js/main.js?v=refactor1"></script>
+    <script type="module" src="./js/main.js?v=radiation1"></script>
   </body>
 </html>
