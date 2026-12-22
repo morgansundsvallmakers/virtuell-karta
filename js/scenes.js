@@ -1,3 +1,4 @@
+import { radiationProperties } from './radiation.js?v=radiation1';
 // scenes subsystem. Dependencies are supplied by main.js through ctx.
 export function init(ctx) {
   // The demo has its own persistent scene. Never change the private "latest" world.
@@ -176,7 +177,8 @@ export function init(ctx) {
           data,
           portable: typeof m.portable === 'boolean' ? m.portable : undefined,
           placementType: ctx.placementType(m),
-          hiddenInteraction: m.hiddenInteraction === true
+          hiddenInteraction: m.hiddenInteraction === true,
+          ...radiationProperties(m)
         });
       }
       const base = incoming.get(p.scene.baseId);
