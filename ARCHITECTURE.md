@@ -24,6 +24,8 @@ importkartan i `index.html`. Ingen byggprocess behövs för GitHub Pages.
 | `library.js` | Modellbibliotek, modellegenskaper och rensning av oanvända modeller. |
 | `storage.js` | IndexedDB, metadata, modelldata och transaktioner. |
 | `scenes.js` | Spara/läsa scen, demo, import/export och byte av grundvärld. |
+| `model-properties.js` | Samlad dialog och atomisk lagring av modellegenskaper. |
+| `radiation.js` | Fiktiv strålningssignal, användning av dosratsmätaren och temporär displaytextur. |
 | `diagnostics.js` | Valfri mätning av renderings- och minnesresurser. |
 
 ## Beroenden och tillstånd
@@ -45,7 +47,7 @@ det; vid F-placering uppdaterar samordnaren instansen och sparar scenen.
 E använder omgivningen även när `ctx.pending` finns. Vänsterklick med
 muslås aktiverar föremålet i handen om det har materialvarianter.
 
-Scenformatet (JSON version 1) och IndexedDB bevaras. Förändringar som endast
+Modellegenskaperna för simulerade strålkällor och verktyg sparas i modellmetadata. Äldre modeller får neutrala standardvärden. Instrumentets på/av-tillstånd är temporärt när det hålls. Scenformatet (JSON version 1) och IndexedDB bevaras. Förändringar som endast
 rör rendering eller interaktion ska normalt inte kräva ändringar av sparade
 scener. Nya spelmekaniska system bör få egna moduler i stället för att växa
 in i `interaction.js`.
