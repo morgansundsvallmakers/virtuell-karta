@@ -11,7 +11,7 @@ importkartan i `index.html`. Ingen byggprocess behövs för GitHub Pages.
 | `renderer.js` | Scen, kamera, ljus, renderer och översiktskontroller. |
 | `world.js` | Läser in GLB-grundvärlden, startposition, tak och statisk kollision. |
 | `player.js` | Spelarens kapsel, gång, hopp, hukning, liggande, lutning och kamera. |
-| `controls.js` | Tangentbord, muslås, musknappar och pekstyrning. |
+| `controls.js` | Tangentbord, muslås, musknappar, pekstyrning och personliga musinställningar i localStorage. |
 | `collision.js` | Kollision mot grundvärld, föremål och rörliga dörrar. |
 | `doors.js` | Dörrarnas rörelse och kollisionsgeometri samt E-interaktion med dörrar och materialvarianter. |
 | `interaction.js` | Samordnar bygg-/besöksläge, siktmål, markeringar, knappar och F-åtgärder. |
@@ -66,7 +66,7 @@ npm run format:check
 Testerna använder Node.js inbyggda testverktyg, Three.js i samma version
 som webbläsaren och ett förenklat DOM-/lagringsgränssnitt. De täcker
 bärbarhet, importval, avbrytning, placeringssnäppning, tillstånd för
-materialvarianter och E medan man håller ett föremål. De ersätter inte
+materialvarianter, E medan man håller ett föremål samt musinställningar och musrörelser. De ersätter inte
 manuella webbläsartester av muslås, IndexedDB, grafik eller verkliga GLB-scener.
 
 Prettier är endast ett utvecklingsverktyg. Vid nya releaser måste
