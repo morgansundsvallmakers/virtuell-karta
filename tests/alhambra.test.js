@@ -5,7 +5,8 @@ import { buildAlhambra } from '../worlds/build-alhambra.mjs';
 
 test('Alhambra asset is reproducible and has valid geometry references', () => {
   const g = buildAlhambra();
-  assert.deepEqual(g, JSON.parse(readFileSync(new URL('../worlds/alhambra-v1.gltf', import.meta.url))));
+  assert.deepEqual(g, JSON.parse(readFileSync(new URL('../worlds/alhambra-v2.gltf', import.meta.url))));
+  assert.deepEqual(buildAlhambra({version:1}), JSON.parse(readFileSync(new URL('../worlds/alhambra-v1.gltf', import.meta.url))));
   const bytes = Buffer.from(g.buffers[0].uri.split(',')[1], 'base64');
   assert.equal(bytes.length, g.buffers[0].byteLength);
   for (const v of g.bufferViews) {
@@ -24,11 +25,11 @@ test('Alhambra asset is reproducible and has valid geometry references', () => {
   assert.ok(g.nodes.some(n => n.extras?.spawn?.[1] === 1.7));
 });
 
-test('a conservative ground-level grid can connect all three courtyards', () => {
-  const g = buildAlhambra(), step = .35, radius = .28, width = 300, height = 240;
+test('a conservative ground-level grid connects all three courtyards and all four exterior sides', () => {
+  const g = buildAlhambra(), step = .35, radius = .28, width = 375, height = 315, offset = 13;
   const scale = 30 / 265, point = (x,z) => [(x-65)*scale,(z-38)*scale];
-  const cell = (x,z) => Math.round(x/step)+Math.round(z/step)*width;
-  const floors = g.nodes.filter(n => n.scale && Math.abs(n.translation[1]+n.scale[1]/2)<.00001);
+  const cell = (x,z) => Math.round((x+offset)/step)+Math.round((z+offset)/step)*width;
+  const floors = g.nodes.filter(n => (n.scale && Math.abs(n.translation[1]+n.scale[1]/2)<.00001) || n.name === 'Mark runt palatset');
   const solids = g.nodes.filter(n => n.scale && n.translation[1]+n.scale[1]/2 > .24 &&
     n.translation[1]-n.scale[1]/2 < 1.7 &&
     !g.meshes[n.mesh].name.startsWith('arch:'));
@@ -36,7 +37,7 @@ test('a conservative ground-level grid can connect all three courtyards', () => 
     Math.abs(z-n.translation[2]) < n.scale[2]/2+pad;
   const grid = new Uint8Array(width*height);
   for(let z=0;z<height;z++)for(let x=0;x<width;x++){
-    const a=x*step,b=z*step;
+    const a=x*step-offset,b=z*step-offset;
     if(floors.some(n=>inside(n,a,b)) && !solids.some(n=>inside(n,a,b,radius)))grid[x+z*width]=1;
   }
   const spawn=g.nodes.find(n=>n.extras?.spawn).extras.spawn;
@@ -50,7 +51,7 @@ test('a conservative ground-level grid can connect all three courtyards', () => 
       const j=a+b*width;if(grid[j]===1){grid[j]=2;queue.push(j);}
     }
   }
-  for(const [x,z] of [[180,310],[300,440],[683,545]]){
-    assert.equal(grid[cell(...point(x,z))],2,'court at '+x+','+z+' must connect');
+  for(const [x,z] of [[180,310],[300,440],[683,545],[10,400],[1025,400],[400,-20],[400,810]]){
+    assert.equal(grid[cell(...point(x,z))],2,'court or exterior at '+x+','+z+' must connect');
   }
 });

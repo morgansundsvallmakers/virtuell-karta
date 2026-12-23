@@ -1,9 +1,11 @@
-// Alhambra v1 – an original, simplified study of the Nasrid palaces.
-// Run: node worlds/build-alhambra.mjs > worlds/alhambra-v1.gltf
+// Alhambra – an original, simplified study of the Nasrid palaces.
+// Run: node worlds/build-alhambra.mjs > worlds/alhambra-v2.gltf
+// Pass --v1 to regenerate the original version without exterior ground.
 // Plan coordinates are manually estimated in pixels from the supplied scale drawing.
 // 265 px = 30 m; +X east, +Z south, +Y up, floor level = 0.
 // Heights, ornament, roof profiles and small room partitions are provisional.
-export function buildAlhambra() {
+export function buildAlhambra({version=2}={}) {
+  if (![1,2].includes(version)) throw new Error("Unsupported Alhambra version");
   const scale = 30 / 265, X = x => (x - 65) * scale, Z = z => (z - 38) * scale;
   const nodes = [], meshes = [], materials = [], accessors = [], bufferViews = [], chunks = [];
   let bytes = 0;
@@ -77,6 +79,7 @@ export function buildAlhambra() {
     teal:[.045,.22,.21], water:[.055,.23,.26], hedge:[.065,.19,.037],
     tile:[.07,.20,.25], gold:[.47,.31,.12], dark:[.075,.062,.047]
   };
+  if(version>=2) palette.ground=[.36,.32,.26];
   const mat={}, cache=new Map();
   for(const [name,color] of Object.entries(palette)){
     mat[name]=materials.push({name,pbrMetallicRoughness:{baseColorFactor:[...color,1],
@@ -99,6 +102,12 @@ export function buildAlhambra() {
   }
   const floor=(name,x1,z1,x2,z2)=>rect(name,x1,z1,x2,z2,-.22,0,'floor');
   const roof=(x1,z1,x2,z2,y)=>rect('roof',x1,z1,x2,z2,y,y+.24,'terracotta',{kind:'roof'});
+  // Exterior ground is a neutral, navigable placeholder, not surveyed terrain.
+  // Twelve metres beyond the known footprint, four centimetres below the floors.
+  if(version>=2){
+    const border=12/scale;
+    rect('Mark runt palatset',65-border,38-border,975+border,760+border,-.34,-.04,'ground');
+  }
   // Nonoverlapping slabs reproduce the stepped footprint rather than a single terrain plane.
   floor('Mexuar',70,180,240,520);
   floor('Comares',240,195,500,637);
@@ -237,8 +246,8 @@ export function buildAlhambra() {
   // Eye-level spawn, looking north along the long pool.
   nodes.push({name:'Startposition',extras:{spawn:[X(381),1.7,Z(622)]}});
   const bin=Buffer.concat(chunks);
-  return {asset:{version:'2.0',generator:'Virtuell karta – Alhambra v1'},scene:0,
+  return {asset:{version:'2.0',generator:'Virtuell karta – Alhambra v'+version},scene:0,
     scenes:[{name:'Alhambra – Nasridpalatsen',nodes:nodes.map((_,i)=>i)}],
     nodes,meshes,materials,accessors,bufferViews,buffers:[{byteLength:bin.length,uri:'data:application/octet-stream;base64,'+bin.toString('base64')}]};
 }
-if(process.argv[1]?.endsWith('build-alhambra.mjs')) console.log(JSON.stringify(buildAlhambra()));
+if(process.argv[1]?.endsWith('build-alhambra.mjs')) console.log(JSON.stringify(buildAlhambra({version:process.argv.includes('--v1')?1:2})));

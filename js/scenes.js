@@ -11,10 +11,10 @@ export function init(ctx) {
   };
   const ALHAMBRA = {
     sceneId: 'demo-alhambra',
-    assetId: 'demo-alhambra-v1',
+    assetId: 'demo-alhambra-v2',
     name: 'Alhambra – Nasridpalatsen',
-    url: './worlds/alhambra-v1.gltf',
-    status: 'Alhambra v1 – förenklad, inofficiell rekonstruktion. Egna världar påverkas inte.'
+    url: './worlds/alhambra-v2.gltf',
+    status: 'Alhambra v2 – förenklad, inofficiell rekonstruktion. Egna världar påverkas inte.'
   };
   async function latest({ optional = false } = {}) {
     if (optional && ctx.world) return;
