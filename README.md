@@ -10,7 +10,7 @@ En grundprincip är att hålla **grundvärlden, föremålen och deras funktioner
 
 - **[Öppna Virtuell karta](https://morgansundsvallmakers.github.io/virtuell-karta/)**
 - **[Prova demovärlden direkt](https://morgansundsvallmakers.github.io/virtuell-karta/?demo)**
-- **[Alhambra – Nasridpalatsen (v2)](https://morgansundsvallmakers.github.io/virtuell-karta/?alhambra)**
+- **[Alhambra – Nasridpalatsen (v3)](https://morgansundsvallmakers.github.io/virtuell-karta/?alhambra)**
 
 Ingen installation eller användarregistrering behövs. Använd en modern webbläsare med WebGL. Applikationen kan användas med tangentbord och mus eller med pekskärm.
 

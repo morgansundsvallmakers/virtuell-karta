@@ -1,14 +1,17 @@
 // Alhambra – an original, simplified study of the Nasrid palaces.
-// Run: node worlds/build-alhambra.mjs > worlds/alhambra-v2.gltf
-// Pass --v1 to regenerate the original version without exterior ground.
+// Run: node worlds/build-alhambra.mjs > worlds/alhambra-v3.gltf
+// Pass --v1 or --v2 to regenerate earlier versions.
 // Plan coordinates are manually estimated in pixels from the supplied scale drawing.
 // 265 px = 30 m; +X east, +Z south, +Y up, floor level = 0.
 // Heights, ornament, roof profiles and small room partitions are provisional.
-export function buildAlhambra({version=2}={}) {
-  if (![1,2].includes(version)) throw new Error("Unsupported Alhambra version");
+import { generateAlhambraTextures } from "./alhambra-textures.mjs";
+
+export function buildAlhambra({version=3}={}) {
+  if (![1,2,3].includes(version)) throw new Error("Unsupported Alhambra version");
   const scale = 30 / 265, X = x => (x - 65) * scale, Z = z => (z - 38) * scale;
   const nodes = [], meshes = [], materials = [], accessors = [], bufferViews = [], chunks = [];
   let bytes = 0;
+  const sources=new Map();
   function add(array, target, type, count, min, max) {
     const data = Buffer.from(array.buffer, array.byteOffset, array.byteLength);
     const pad = (4 - bytes % 4) % 4;
@@ -31,8 +34,10 @@ export function buildAlhambra({version=2}={}) {
       }
     }
     const count=pos.length/3;
-    return {POSITION:add(new Float32Array(pos),34962,'VEC3',count,min,max),
+    const attrs={POSITION:add(new Float32Array(pos),34962,'VEC3',count,min,max),
       NORMAL:add(new Float32Array(normals),34962,'VEC3',count)};
+    sources.set(attrs,{pos,normals});
+    return attrs;
   }
   function quad(t,a,b,c,d){t.push([a,b,c],[a,c,d]);}
   const cube=[];
@@ -80,20 +85,49 @@ export function buildAlhambra({version=2}={}) {
     tile:[.07,.20,.25], gold:[.47,.31,.12], dark:[.075,.062,.047]
   };
   if(version>=2) palette.ground=[.36,.32,.26];
+  if(version>=3) palette.ornament=[.72,.60,.43];
   const mat={}, cache=new Map();
+  const images=[],textures=[],periods={};
   for(const [name,color] of Object.entries(palette)){
     mat[name]=materials.push({name,pbrMetallicRoughness:{baseColorFactor:[...color,1],
       metallicFactor:0,roughnessFactor:name==='water'?.68:.9}})-1;
   }
-  function mesh(shape,m){
-    const key=shape+':'+m;
-    if(!cache.has(key))cache.set(key,meshes.push({name:key,primitives:[{attributes:geo[shape],material:mat[m]}]})-1);
+  if(version>=3){
+    for(const {name,period,png} of generateAlhambraTextures()){
+      const source=images.push({name,uri:'data:image/png;base64,'+png.toString('base64')})-1;
+      const index=textures.push({source,sampler:0})-1;
+      periods[name]=period;
+      const pbr=materials[mat[name]].pbrMetallicRoughness;
+      pbr.baseColorFactor=[1,1,1,1];pbr.baseColorTexture={index};
+    }
+  }
+  function mesh(shape,m,w,h,d,x,y,z,angle){
+    let key=shape+':'+m;
+    const period=periods[m];
+    if(period){
+      // Project in metres rather than stretching one image across every surface.
+      // Floor slabs share their world-relative origin for continuous tile joints.
+      const offset=m==='floor'?[x,0,z]:[0,0,0];
+      key+=':'+snap([w,h,d,...offset]).join(',');
+      if(!cache.has(key)){
+        const {pos,normals}=sources.get(geo[shape]), uv=[];
+        for(let i=0;i<pos.length;i+=3){
+          const a=pos[i]*w+offset[0],b=pos[i+1]*h,c=pos[i+2]*d+offset[2];
+          const nx=Math.abs(normals[i]),ny=Math.abs(normals[i+1]),nz=Math.abs(normals[i+2]);
+          const u=nx>ny&&nx>nz?c:a;
+          const v=ny>=nx&&ny>=nz?c:b;
+          uv.push(u/period[0],v/period[1]);
+        }
+        const attrs={...geo[shape],TEXCOORD_0:add(new Float32Array(uv),34962,'VEC2',uv.length/2)};
+        cache.set(key,meshes.push({name:shape+':'+m,primitives:[{attributes:attrs,material:mat[m]}]})-1);
+      }
+    }else if(!cache.has(key))cache.set(key,meshes.push({name:key,primitives:[{attributes:geo[shape],material:mat[m]}]})-1);
     return cache.get(key);
   }
   const snap=a=>a.map(v=>Math.round(v*100000)/100000);
   function shape(name,type,m,x,y,z,w,h,d,angle=0,extras){
     if(Math.min(w,h,d)<=0)return;
-    nodes.push({name,mesh:mesh(type,m),translation:snap([x,y,z]),scale:snap([w,h,d]),
+    nodes.push({name,mesh:mesh(type,m,w,h,d,x,y,z,angle),translation:snap([x,y,z]),scale:snap([w,h,d]),
       ...(angle?{rotation:[0,Math.sin(angle/2),0,Math.cos(angle/2)]}:{}),...(extras?{extras}:{})});
   }
   function rect(name,x1,z1,x2,z2,bottom,top,m='plaster',extras){
@@ -127,8 +161,14 @@ export function buildAlhambra({version=2}={}) {
       const end=Math.min(b,l);
       if(end>start){
         const coords=axis==='x'?[start,fixed-t/2,end,fixed+t/2]:[fixed-t/2,start,fixed+t/2,end];
-        rect('Mur',...coords,0,h,m);
-        if(band){
+        if(band && version>=3){
+          // Split the actual wall vertically; no coplanar decorative overlay.
+          rect('Murens sockel',...coords,0,.06,m);
+          rect('Kakelband',...coords,.06,1.05,'tile');
+          rect('List',...coords,1.05,1.15,'gold');
+          rect('Mur',...coords,1.15,h,m);
+        }else rect('Mur',...coords,0,h,m);
+        if(band && version<3){
           const q=axis==='x'?[start,fixed-t/2-.23,end,fixed+t/2+.23]:[fixed-t/2-.23,start,fixed+t/2+.23,end];
           rect('Kakelband',...q,.06,1.05,'tile');
           rect('List',...q,1.05,1.15,'gold');
@@ -154,8 +194,8 @@ export function buildAlhambra({version=2}={}) {
   H(390,146,234,{gaps:[[166,181],[208,223]]});
   // B – palace of Comares and northern tower.
   H(195,240,500,{gaps:[[365,398]]}); V(495,195,247);
-  H(38,305,453,{h:12,t:12}); V(310,38,195,{h:12,t:10}); V(448,38,195,{h:12,t:10});
-  H(165,310,448,{h:10,t:12,gaps:[[365,399]]});
+  H(38,305,453,{h:12,t:12}); V(310,38,version>=3?165:195,{h:12,t:10}); V(448,38,version>=3?165:195,{h:12,t:10});
+  H(165,310,448,{h:version>=3?12:10,t:12,gaps:[[365,399]]});
   H(242,255,498,{gaps:[[365,398]],h:5,band:true}); V(257,242,280,{h:5});
   V(270,282,630,{gaps:[[290,315],[345,380],[410,445],[477,510],[550,582],[610,625]],h:4,band:true});
   V(490,282,630,{gaps:[[303,330],[359,388],[420,448],[484,512],[552,582],[602,620]],h:4,band:true});
@@ -189,17 +229,27 @@ export function buildAlhambra({version=2}={}) {
     shape('Marmorpelare','cylinder','marble',X(x),h/2+.12,Z(z),r*2,h-.24,r*2);
     shape('Kapitäl','box','cream',X(x),h-.10,Z(z),r*3.1,.20,r*3.1);
   }
-  function arcade(axis,fixed,a,b,n,{spring=2.65,depth=.46,r=.20}={}){
+  function arcade(axis,fixed,a,b,n,{spring=2.65,depth=.46,r=.20,grand=false}={}){
     const step=(b-a)/n, width=step*scale;
-    for(let i=0;i<=n;i++)column(axis==='x'?a+i*step:fixed,axis==='x'?fixed:a+i*step,spring,r);
+    // The central bay of the main court arcades is slightly wider and higher.
+    const weights=Array.from({length:n},(_,i)=>grand&&version>=3?(i===(n-1)/2?1.32:(n-1-.32)/(n-1)):1);
+    const edges=[a];
+    for(const weight of weights)edges.push(edges.at(-1)+step*weight);
+    for(let i=0;i<=n;i++)column(axis==='x'?edges[i]:fixed,axis==='x'?fixed:edges[i],spring,r);
     for(let i=0;i<n;i++){
-      const mid=a+(i+.5)*step;
-      shape('Valvbåge','arch','cream',X(axis==='x'?mid:fixed),spring,Z(axis==='x'?fixed:mid),
-        width,Math.min(width,2.4),depth,axis==='x'?0:Math.PI/2);
+      const mid=(edges[i]+edges[i+1])/2;
+      const span=version>=3?(edges[i+1]-edges[i])*scale:width;
+      const archHeight=Math.min(span,grand&&version>=3&&i===(n-1)/2?2.8:2.4);
+      shape('Valvbåge','arch',version>=3?'ornament':'cream',X(axis==='x'?mid:fixed),spring,Z(axis==='x'?fixed:mid),
+        span,archHeight,depth,axis==='x'?0:Math.PI/2);
+      if(grand&&version>=3){
+        const top=spring+.64*archHeight;
+        shape('Valvgångens överstycke','box','ornament',X(mid),(top+4.8)/2,Z(fixed),span,4.8-top,depth);
+      }
     }
   }
-  arcade('x',277,275,486,7,{spring:3.0,r:.25});
-  arcade('x',608,275,486,7,{spring:3.0,r:.25});
+  arcade('x',277,275,486,7,{spring:3.0,r:.25,grand:true});
+  arcade('x',608,275,486,7,{spring:3.0,r:.25,grand:true});
   arcade('x',225,151,229,3,{spring:3.0});
   arcade('x',510,593,868,12); arcade('x',652,593,868,12);
   arcade('z',593,510,652,7); arcade('z',868,510,652,7);
@@ -211,10 +261,20 @@ export function buildAlhambra({version=2}={}) {
   // Roof slabs are marked for the application's overview mode. Courts stay open.
   for(const r of [[73,185,234,218,4],[73,218,144,518,4],[145,352,239,518,4],
     [240,195,495,242,5],[240,242,270,635,4],[490,248,523,635,4],
-    [270,243,490,276,4.8],[270,609,490,635,4.8],[305,38,453,195,12],
+    [270,243,490,276,4.8],[270,609,490,635,4.8],[305,38,453,version>=3?165:195,12],
     [523,249,628,459,4],[630,356,803,475,5],
     [558,490,593,675,4.2],[593,490,868,510,4.3],[593,652,868,675,4.3],
     [868,490,900,675,4.3],[900,463,972,758,4],[558,676,900,758,4]])roof(...r);
+  if(version>=3){
+    // Simplified cornice and parapet of the Comares tower; dimensions are provisional.
+    rect('Tornets krönlist',303,159,455,171,11.55,11.82,'stone');
+    for(let x=311;x<448;x+=18)rect('Tornets tinnar',x,159,Math.min(x+10,448),171,12.24,12.75,'plaster');
+    // Recess-like dark decorative panels, not actual apertures; no change to walking geometry.
+    for(const x of [348,379,410]){
+      rect('Tornets fönsteromramning',x-4,171,x+4,171.6,7.8,9.05,'stone');
+      rect('Tornets mörka fönsterfält',x-2.7,171.6,x+2.7,172,7.93,8.92,'dark');
+    }
+  }
   // Water and landscaping. Low basins are shallow, with no simulation or reflections in v1.
   rect('Myrtendamm',347,289,415,598,.006,.035,'water');
   for(const [a,b,c,d] of [[343,285,347,602],[415,285,419,602],[347,285,415,289],[347,598,415,602]])
@@ -248,6 +308,6 @@ export function buildAlhambra({version=2}={}) {
   const bin=Buffer.concat(chunks);
   return {asset:{version:'2.0',generator:'Virtuell karta – Alhambra v'+version},scene:0,
     scenes:[{name:'Alhambra – Nasridpalatsen',nodes:nodes.map((_,i)=>i)}],
-    nodes,meshes,materials,accessors,bufferViews,buffers:[{byteLength:bin.length,uri:'data:application/octet-stream;base64,'+bin.toString('base64')}]};
+    nodes,meshes,materials,...(version>=3?{images,textures,samplers:[{magFilter:9729,minFilter:9987,wrapS:10497,wrapT:10497}]}:{}),accessors,bufferViews,buffers:[{byteLength:bin.length,uri:'data:application/octet-stream;base64,'+bin.toString('base64')}]};
 }
-if(process.argv[1]?.endsWith('build-alhambra.mjs')) console.log(JSON.stringify(buildAlhambra({version:process.argv.includes('--v1')?1:2})));
+if(process.argv[1]?.endsWith('build-alhambra.mjs')) console.log(JSON.stringify(buildAlhambra({version:process.argv.includes('--v1')?1:process.argv.includes('--v2')?2:3})));

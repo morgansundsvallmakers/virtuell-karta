@@ -130,10 +130,10 @@ test('failed startup cannot save a partially restored private scene', async () =
 
 test('Alhambra has its own scene and leaves private and makerspace records alone', async () => {
   const f = fixture();
-  f.ctx.models.set('demo-alhambra-v2', { id: 'demo-alhambra-v2' });
+  f.ctx.models.set('demo-alhambra-v3', { id: 'demo-alhambra-v3' });
   await f.start('alhambra&local');
   assert.equal(f.ctx.sceneRecord.id, 'demo-alhambra');
-  assert.equal(f.ctx.sceneRecord.baseId, 'demo-alhambra-v2');
+  assert.equal(f.ctx.sceneRecord.baseId, 'demo-alhambra-v3');
   assert.deepEqual(f.reads, [['scenes', 'demo-alhambra']]);
   assert.ok(f.writes.every(([, scene]) => scene.id === 'demo-alhambra'));
   await f.ctx.demo();
@@ -143,19 +143,19 @@ test('first Alhambra visit fetches and caches the correct world', async (t) => {
   const f = fixture();
   f.ctx.modelMeta = ({ id, name }) => ({ id, name });
   const fetchMock = t.mock.method(globalThis, 'fetch', async (url) => {
-    assert.equal(url, './worlds/alhambra-v2.gltf');
+    assert.equal(url, './worlds/alhambra-v3.gltf');
     return { ok: true, arrayBuffer: async () => new ArrayBuffer(16) };
   });
   await f.start('alhambra');
   assert.equal(fetchMock.mock.callCount(), 1);
   assert.equal(f.loaded[0].byteLength, 16);
   assert.equal(f.writes[0][0], 'models');
-  assert.equal(f.writes[0][1].id, 'demo-alhambra-v2');
+  assert.equal(f.writes[0][1].id, 'demo-alhambra-v3');
   assert.equal(f.ctx.sceneRecord.id, 'demo-alhambra');
 });
 test('upgrading Alhambra v1 retains placed objects in the same scene', async () => {
   const f = fixture();
-  f.ctx.models.set('demo-alhambra-v2', { id: 'demo-alhambra-v2' });
+  f.ctx.models.set('demo-alhambra-v3', { id: 'demo-alhambra-v3' });
   const record = {
     id: 'demo-alhambra',
     baseId: 'demo-alhambra-v1',
@@ -167,7 +167,7 @@ test('upgrading Alhambra v1 retains placed objects in the same scene', async () 
     return record;
   };
   await f.start('alhambra');
-  assert.equal(f.ctx.sceneRecord.baseId, 'demo-alhambra-v2');
+  assert.equal(f.ctx.sceneRecord.baseId, 'demo-alhambra-v3');
   assert.deepEqual([...f.ctx.placed.keys()], ['placed']);
   assert.deepEqual(f.ctx.sceneRecord.objects[0].position, [1, 0, 3]);
 });

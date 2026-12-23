@@ -1,4 +1,4 @@
-# Alhambra – Nasridpalatsen, v2
+# Alhambra – Nasridpalatsen, v3
 
 Inofficiell, förenklad digital rekonstruktion för Virtuell karta. Detta är inte en
 uppmätning eller en exakt kulturhistorisk modell. Den utgår från en referensplan
@@ -9,6 +9,7 @@ ingår i den publicerade modellen. Alla former och färger är egenproducerade.
 - Gyllene gården (A), Myrtenträdgården (B) och Lejongården (C).
 - Y upp, en enhet = en meter, +Z söder. Start vid södra änden av Myrtenträdgården.
 - Väggar, passager, golv, tak, öppna valvbågar, pelare, vatten och häckar.
+- V3: tornets front och tak har slutits; enkla tinnar, stiliserade fönsterfält, större mittvalv och egenproducerade sömlösa texturer för sten, marmor, kakel, häck, puts, valv, tak och vatten. Kakelbanden ingår i murarnas geometri för att undvika z-fighting. Vattnet är fortfarande statiskt, utan verklig spegling.
 - V2 har en neutral markyta som sträcker sig tolv meter runt palatsets kända
   planutbredning, fyra centimeter under golven. Omgivningarna är inte historiskt
   rekonstruerade. Besökaren kan gå ut genom befintliga öppningar och runt byggnaden.
@@ -19,7 +20,8 @@ ingår i den publicerade modellen. Alla former och färger är egenproducerade.
 Regenerera modellen från rotmappen:
 
 ```sh
-node worlds/build-alhambra.mjs > worlds/alhambra-v2.gltf
+node worlds/build-alhambra.mjs > worlds/alhambra-v3.gltf
+node worlds/build-alhambra.mjs --v2 > worlds/alhambra-v2.gltf
 node worlds/build-alhambra.mjs --v1 > worlds/alhambra-v1.gltf
 ```
 
