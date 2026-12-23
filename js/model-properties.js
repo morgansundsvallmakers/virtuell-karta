@@ -1,3 +1,4 @@
+import { normalizeLight } from './local-lights.js?v=local-lights2';
 // Edit one library model atomically; all instances share its settings.
 import { radiationProperties } from './radiation.js?v=radiation1';
 export function init(ctx) {
@@ -8,6 +9,44 @@ export function init(ctx) {
     $('doseRateAt1m').disabled = !$('radiationSource').checked;
   };
   $('radiationSource').onchange = showSource;
+  const lightIds = ['lightColor','lightIntensity','lightRange','lightX','lightY','lightZ','lightDefaultOn'];
+  const spotIds = ['lightDX','lightDY','lightDZ','lightAngle'];
+  function showLight() {
+    const active = $('lightType').value !== 'none', spot = active && $('lightType').value === 'spot';
+    $('lightFields').hidden = !active;
+    $('spotFields').hidden = !spot;
+    for (const key of lightIds) $(key).disabled = !active;
+    for (const key of spotIds) $(key).disabled = !spot;
+  }
+  function loadLight(value) {
+    const config = normalizeLight(value);
+    const l = config || normalizeLight({type:'point'});
+    $('lightType').value = config?.type || 'none';
+    $('lightColor').value = l.color;
+    $('lightIntensity').value = l.intensity;
+    $('lightRange').value = l.range;
+    ['lightX','lightY','lightZ'].forEach((key,i)=>$(key).value=l.position[i]);
+    ['lightDX','lightDY','lightDZ'].forEach((key,i)=>$(key).value=l.direction[i]);
+    $('lightAngle').value=l.angle;
+    $('lightDefaultOn').checked=l.defaultOn;
+    showLight();
+  }
+  function readLight(model) {
+    const type=$('lightType').value;
+    if(type==='none') return null;
+    const number=key=>$(key).valueAsNumber;
+    const intensity=number('lightIntensity'),range=number('lightRange');
+    const position=['lightX','lightY','lightZ'].map(number);
+    const direction=type==='spot'?['lightDX','lightDY','lightDZ'].map(number):[0,-1,0];
+    const angle=type==='spot'?number('lightAngle'):45;
+    if(![intensity,range,angle,...position,...direction].every(Number.isFinite) ||
+      intensity<0 || intensity>2000 || range<.1 || range>50 ||
+      position.some(n=>Math.abs(n)>100) || Math.hypot(...direction)<1e-8 ||
+      angle<5 || angle>85) throw Error('Kontrollera ljuskällans värden och riktning.');
+    return normalizeLight({type,color:$('lightColor').value,intensity,range,position,direction,angle,
+      penumbra: normalizeLight(model.light)?.penumbra ?? .35,defaultOn:$('lightDefaultOn').checked});
+  }
+  $('lightType').onchange = showLight;
   $('modelProperties').onclick = () =>
     ctx.guard(async () => {
       if (!ctx.building) throw Error('Välj Byggläge först.');
@@ -25,6 +64,7 @@ export function init(ctx) {
       $('doseRateAt1m').value = radiation.doseRateAt1m;
       $('toolType').value = radiation.toolType;
       showSource();
+      loadLight(model.light);
       document.exitPointerLock?.();
       dialog.showModal();
     });
@@ -47,10 +87,13 @@ export function init(ctx) {
           'Ange ett giltigt simulerat värde mellan 0 och 1 000 000.';
         return;
       }
+      let light;
+      try { light=readLight(model); } catch(e) { $('propertiesError').textContent=e.message; return; }
       const properties = {
         placementType: $('placementType').value,
         portable: $('portable').checked,
         hiddenInteraction: $('hiddenInteraction').checked,
+        ...(light || model.light ? { light } : {}),
         ...radiationProperties({
           radiationSource: $('radiationSource').checked,
           doseRateAt1m: rate,

@@ -1,4 +1,4 @@
-import { normalizeLight, instanceLightState } from './local-lights.js?v=local-lights1';
+import { normalizeLight, instanceLightState } from './local-lights.js?v=local-lights2';
 import { normalizeLighting } from './lighting.js?v=shadowcache1';
 import { normalizeEnvironment } from './environment.js?v=lighting1';
 import { radiationProperties } from './radiation.js?v=radiation1';

@@ -340,3 +340,16 @@ button {
   font-size: 12px;
   overflow-wrap: anywhere;
 }
+
+#lightFields, #spotFields {
+  display: grid;
+  gap: 8px;
+}
+#lightFields[hidden], #spotFields[hidden] { display: none; }
+.lightVector {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.lightVector label { display: grid; min-width: 0; gap: 3px; }
+.lightVector input { width: 100%; box-sizing: border-box; }

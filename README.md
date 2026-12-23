@@ -84,9 +84,9 @@ Under **Miljö → Belysning** finns **Ursprunglig** (samma belysning som tidiga
 
 Skuggor aktiveras separat och är avstängda som standard. Låg, normal och hög kvalitet använder en riktad skuggkarta på 512, 1024 respektive 2048 pixlar per sida. Skuggkameran anpassas till grundvärlden, och fasta delar, placerade föremål och öppningsbara dörrar kan ge skuggor. Skuggkartan återanvänds mellan bildrutorna och beräknas på nytt när ljusriktning, skuggkvalitet, synliga tak, dörrar eller placerade föremål ändras. Att bara gå omkring eller vrida blicken uppdaterar inte skuggkartan. I diagnostiken visas skuggkartans uppdateringar per sekund (normalt 0/s när världen är stilla). En stor grundvärld ger grövre skuggdetaljer, och skuggor kan ge lägre bildfrekvens. Jämför därför med/utan skuggor och välj lägre kvalitet vid behov. Alla ljuslägen och skugginställningar (utom det befintliga ljusstyrkereglaget) sparas i scenen och följer med vid JSON-export.
 
-### Förberedelse för lokala lampor
+### Lokala lampor
 
-Kodstrukturen och scenformatet stöder nu punktljus och riktade ljus som egenskaper hos placerade föremål. Vanliga modeller förändras inte. Varje ljuskälla kan ha eget tänd/släckt-tillstånd. I denna första etapp finns ännu inga lampinställningar i Modellegenskaper och ingen färdig testlampa; de kommer i nästa etapp. Lokala ljuskällor använder ännu inga egna skuggor.
+I byggläge kan du välja **Lägg till testlampa** i Föremål och modellbibliotek. Modellen blir vald i biblioteket; välj Placera i världen och placera med F. Testlampan har varmt punktljus och är tänd vid ny placering. Sikta på lampan och använd E för att tända eller släcka. Under Modellegenskaper → Ljuskälla kan även egna modeller konfigureras som punktljus eller riktat ljus. Ljuskällans lokala position mäts i meter från modellens placeringsankare. Varje exemplar har sitt eget tänd/släckt-tillstånd. Lokala ljuskällor har ännu inga egna skuggor och kan därför lysa genom väggar. En mesh med namnet `lamp_bulb` och ett emissivt material får ett individuellt ljusglöd när lampan är tänd.
 
 ## Byggläge och besöksläge
 

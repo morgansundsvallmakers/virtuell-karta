@@ -158,3 +158,21 @@ test('the existing E entry point dispatches a placed lamp or a material variant'
   button.onclick();
   assert.equal(plain.variant,1);
 });
+test('emissive bulb material belongs to the lit instance and is restored and disposed when off',async()=>{
+  const ctx=fixture();
+  const original={emissive:{set(){}},clone(){return {emissive:{set(v){this.value=v;}},dispose(){this.disposed=true;}};}};
+  ctx.acquireModel=async()=>{
+    const root=node(),mesh={isMesh:true,name:'lamp_bulb',material:original};
+    root.mesh=mesh;root.traverse=fn=>fn(mesh);
+    return root;
+  };
+  const a=await ctx.makeInstance({id:'a',modelId:'lamp',position:[0,0,0],rotation:0});
+  const b=await ctx.makeInstance({id:'b',modelId:'lamp',position:[0,0,0],rotation:0,lightOn:false});
+  assert.notEqual(a.node.mesh.material,original);
+  assert.equal(b.node.mesh.material,original);
+  const lit=a.node.mesh.material;
+  assert.equal(lit.emissive.value,point.color);
+  await ctx.toggleLocalLight(a);
+  assert.equal(a.node.mesh.material,original);
+  assert.equal(lit.disposed,true);
+});

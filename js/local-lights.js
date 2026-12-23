@@ -1,5 +1,5 @@
 // Local light sources. Model metadata describes a lamp; each placed instance
-// owns its on/off state and runtime Three.js light. No UI or local shadows yet.
+// owns its on/off state and runtime Three.js light. No local shadows yet.
 const DEFAULT_COLOR = '#fff1d2';
 const bounded = (value, fallback, min, max) => Number.isFinite(value)
   ? Math.max(min, Math.min(max, value)) : fallback;
@@ -41,6 +41,10 @@ export function init(ctx) {
     if (!entry) return;
     item.node.remove(entry.light);
     if (entry.target) item.node.remove(entry.target);
+    for (const {mesh, original, material} of entry.emitters || []) {
+      if (mesh.material === material) mesh.material = original;
+      material.dispose();
+    }
     entry.light.dispose?.();
     runtime.delete(item);
   }
@@ -69,7 +73,16 @@ export function init(ctx) {
       const target = config.type === 'spot' ? light.target : null;
       item.node.add(light);
       if (target) item.node.add(target);
-      entry = { type: config.type, light, target };
+      const emitters = [];
+      // Optional convention: a mesh named lamp_bulb glows when lit. Clone its
+      // material so another instance of the same model stays independent.
+      item.node.traverse?.(mesh => {
+        if (!mesh.isMesh || mesh.name !== 'lamp_bulb' || !mesh.material?.emissive) return;
+        const original = mesh.material, material = original.clone();
+        mesh.material = material;
+        emitters.push({ mesh, original, material });
+      });
+      entry = { type: config.type, light, target, emitters };
       runtime.set(item, entry);
     }
     const { light, target } = entry;
@@ -77,6 +90,10 @@ export function init(ctx) {
     light.intensity = config.intensity;
     light.distance = config.range;
     light.position.fromArray(config.position);
+    for (const {material} of entry.emitters) {
+      material.emissive.set(config.color);
+      material.emissiveIntensity = Math.min(1.3, config.intensity / 25);
+    }
     if (target) {
       light.angle = config.angle * Math.PI / 180;
       light.penumbra = config.penumbra;

@@ -1,6 +1,6 @@
 // One dispatch path for usable placed objects. Doors remain in doors.js;
 // material variants and any future object functions have separate handlers.
-import { normalizeLight } from './local-lights.js?v=local-lights1';
+import { normalizeLight } from './local-lights.js?v=local-lights2';
 
 export function objectAction(ctx, item) {
   if (!item) return null;

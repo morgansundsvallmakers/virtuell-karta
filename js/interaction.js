@@ -66,6 +66,7 @@ export function init(ctx) {
       'duplicateObject',
       'deleteObject',
       'modelProperties',
+      'testLamp',
       'objectFile'
     ])
       ctx.$(id).disabled = !value;
@@ -107,6 +108,7 @@ export function init(ctx) {
     const hidden = (item) =>
       !ctx.building && ctx.models.get(item?.modelId)?.hiddenInteraction === true;
     useBtn.disabled = !canUse || ctx.busy;
+    if (target?.action === 'light') useBtn.textContent = target.item.lightOn ? 'Släck (E)' : 'Tänd (E)';
     if (ctx.pending) {
       const placing = ctx.pending.placing;
       const valid = placing ? updatePlacement() : false;

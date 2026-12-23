@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>Virtuell karta</title>
-    <link rel="stylesheet" href="./style.css?v=lighting1" />
+    <link rel="stylesheet" href="./style.css?v=local-lights2" />
     <script type="importmap">
       {
         "imports": {
@@ -128,6 +128,7 @@
             <div class="menuRow">
               <button id="modelProperties">Modellegenskaper</button>
               <button id="modelLibrary">Hantera modellbibliotek</button>
+              <button id="testLamp" disabled>Lägg till testlampa</button>
             </div>
             <div class="menuRow">
               <button id="placeObject">Placera i världen</button>
@@ -197,6 +198,40 @@
           />
           <small>Enbart spelvärden; ingen verklig mätning eller skärmning.</small>
         </fieldset>
+        <fieldset>
+          <legend>Ljuskälla</legend>
+          <label for="lightType">Typ</label>
+          <select id="lightType">
+            <option value="none">Ingen</option>
+            <option value="point">Punktljus</option>
+            <option value="spot">Riktat ljus</option>
+          </select>
+          <div id="lightFields" hidden>
+            <label for="lightColor">Ljusfärg</label>
+            <input id="lightColor" type="color" value="#fff1d2" />
+            <label for="lightIntensity">Ljusstyrka (cd)</label>
+            <input id="lightIntensity" type="number" min="0" max="2000" step="any" value="30" />
+            <label for="lightRange">Räckvidd (m)</label>
+            <input id="lightRange" type="number" min="0.1" max="50" step="any" value="8" />
+            <label>Ljuskällans lokala position (m)</label>
+            <div class="lightVector">
+              <label>X <input id="lightX" type="number" min="-100" max="100" step="any" value="0" /></label>
+              <label>Y <input id="lightY" type="number" min="-100" max="100" step="any" value="0.2" /></label>
+              <label>Z <input id="lightZ" type="number" min="-100" max="100" step="any" value="0" /></label>
+            </div>
+            <div id="spotFields" hidden>
+              <label>Riktning i modellen</label>
+              <div class="lightVector">
+                <label>X <input id="lightDX" type="number" step="any" value="0" /></label>
+                <label>Y <input id="lightDY" type="number" step="any" value="-1" /></label>
+                <label>Z <input id="lightDZ" type="number" step="any" value="0" /></label>
+              </div>
+              <label for="lightAngle">Halv spridningsvinkel (°)</label>
+              <input id="lightAngle" type="number" min="5" max="85" step="any" value="45" />
+            </div>
+            <label><input id="lightDefaultOn" type="checkbox" /> Tänd från början vid ny placering</label>
+          </div>
+        </fieldset>
         <label for="toolType">Verktygsfunktion</label>
         <select id="toolType">
           <option value="none">Ingen</option>
@@ -229,7 +264,7 @@
       ><button id="doorAction" style="display: none">Använd (E)</button
       ><button id="heldAction" style="display: none">Använd i handen</button>
     </div>
-    <script type="module" src="./js/main.js?v=local-lights1"></script>
+    <script type="module" src="./js/main.js?v=local-lights2"></script>
   </body>
 </html>
 
