@@ -224,6 +224,7 @@ button {
 #panel [hidden] {
   display: none !important;
 }
+#environmentMode,
 #objectsPanel select,
 #objectsPanel input[type='text'] {
   max-width: 100%;
@@ -329,4 +330,10 @@ button {
   z-index: 1;
   white-space: pre-line;
   font-variant-numeric: tabular-nums;
+}
+
+
+#environmentNote {
+  font-size: 12px;
+  overflow-wrap: anywhere;
 }

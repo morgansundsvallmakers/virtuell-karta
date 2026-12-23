@@ -9,6 +9,7 @@ importkartan i `index.html`. Ingen byggprocess behövs för GitHub Pages.
 | --- | --- |
 | `main.js` | Skapar det gemensamma kontextobjektet `ctx`, initierar moduler i ordning och kör renderingsslingan. |
 | `renderer.js` | Scen, kamera, ljus, renderer och översiktskontroller. |
+| `environment.js` | Scenens bakgrund: procedurhimmel, lokal 360°-bild, rotation och texturresurser. |
 | `world.js` | Läser in GLB-grundvärlden, startposition, tak och statisk kollision. |
 | `player.js` | Spelarens kapsel, gång, hopp, hukning, liggande, lutning och kamera. |
 | `controls.js` | Tangentbord, muslås, musknappar, pekstyrning och personliga musinställningar i localStorage. |
@@ -52,6 +53,8 @@ rör rendering eller interaktion ska normalt inte kräva ändringar av sparade
 scener. Nya spelmekaniska system bör få egna moduler i stället för att växa
 in i `interaction.js`.
 
+Scenposten har ett valfritt fält `environment` (mode, rotation och eventuellt en inbäddad JPEG-data-URL). Äldre scener får grå bakgrund. JSON-versionen och IndexedDB-schemat är oförändrade. `scenes.js` återställer miljöinställningen vid scenbyte; modulen hanterar enbart `scene.background` och dess rotation, inte ljus, grundvärld eller kollision. Bildimporten validerar bildformat, proportioner och storlek och kräver ingen extern bildtjänst.
+
 Vid sidstart anropas `startScene` efter modulinitieringen, via samma `guard` som manuella scenåtgärder. Direktlänken till demo har företräde. Vanlig start utan egen sparad värld är inte ett fel. Misslyckad återställning av föremål lämnar ingen aktiv, ofullständig scen som kan sparas över den tidigare.
 
 Väggplacering använder ytans normal (riktad mot besökaren) för automatisk rotation kring Y, med modellens +Z som framsida. Manuell R-rotation är en relativ vinkel för väggföremål. Begränsningslådan beräknas i väggens koordinatsystem för snäppning även på diagonala väggar. Den slutliga absoluta rotationen sparas i det befintliga scenfältet `rotation`.
@@ -76,3 +79,4 @@ manuella webbläsartester av muslås, IndexedDB, grafik eller verkliga GLB-scene
 Prettier är endast ett utvecklingsverktyg. Vid nya releaser måste
 versionsparametrarna i HTML och modulimporter uppdateras där filer ändrats,
 för att undvika att gamla versioner blandas i webbläsarens cache.
+

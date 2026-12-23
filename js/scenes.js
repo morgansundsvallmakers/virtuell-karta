@@ -1,3 +1,4 @@
+import { normalizeEnvironment } from './environment.js?v=environment1';
 import { radiationProperties } from './radiation.js?v=radiation1';
 // scenes subsystem. Dependencies are supplied by main.js through ctx.
 export function init(ctx) {
@@ -31,6 +32,7 @@ export function init(ctx) {
       // Do not allow a partially restored scene to overwrite the saved scene.
       ctx.sceneRecord = null;
       ctx.clearObjects();
+      await ctx.restoreEnvironment();
       throw e;
     }
     ctx.status('Egen värld inläst.');
@@ -70,9 +72,11 @@ export function init(ctx) {
       for (const rec of saved.objects || []) await ctx.makeInstance(rec);
     } catch (e) {
       ctx.clearObjects();
+      await ctx.restoreEnvironment();
       throw e;
     }
     ctx.sceneRecord = saved;
+    await ctx.restoreEnvironment();
     await persist();
     ctx.refreshModels();
     ctx.status(config.status);
@@ -95,6 +99,7 @@ export function init(ctx) {
         ctx.sceneRecord = old || { id: 'current', name: 'Min värld', objects: [] };
         for (const rec of ctx.sceneRecord.objects || []) await ctx.makeInstance(rec);
       }
+      await ctx.restoreEnvironment();
       await replaceBase(data, f.name);
       await ctx.save(data);
       ctx.status('Egen värld inläst och sparad.');
@@ -133,6 +138,7 @@ export function init(ctx) {
     if (!saved) {
       ctx.clearObjects();
       ctx.sceneRecord = { id: 'current', name: 'Min värld' };
+      await ctx.restoreEnvironment();
       await replaceBase(data, 'Tidigare värld');
       return;
     }
@@ -140,6 +146,7 @@ export function init(ctx) {
     ctx.sceneRecord = null;
     for (const rec of saved.objects || []) await ctx.makeInstance(rec);
     ctx.sceneRecord = saved;
+    await ctx.restoreEnvironment();
     ctx.info();
   }
 
@@ -199,6 +206,7 @@ export function init(ctx) {
         !Array.isArray(p.scene?.objects)
       )
         throw Error('Okänt scenformat.');
+      const environment = normalizeEnvironment(p.scene.environment);
       const incoming = new Map();
       for (const m of p.models) {
         if (
@@ -251,8 +259,10 @@ export function init(ctx) {
       ctx.sceneRecord = {
         id: 'current',
         name: String(p.scene.name || 'Importerad scen'),
-        baseId: base.id
+        baseId: base.id,
+        environment
       };
+      await ctx.restoreEnvironment();
       for (const rec of recs) await ctx.makeInstance(rec);
       await persist();
       await ctx.save(base.data);

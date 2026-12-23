@@ -7,7 +7,8 @@ function fixture({ data = new ArrayBuffer(8), errorAt, save = true } = {}) {
     reads = [],
     writes = [],
     loaded = [],
-    messages = [];
+    messages = [],
+    environments = [];
   const saved = {
     id: 'current',
     baseId: 'private',
@@ -51,6 +52,9 @@ function fixture({ data = new ArrayBuffer(8), errorAt, save = true } = {}) {
       if (rec.id === errorAt) throw Error('object error');
       ctx.placed.set(rec.id, rec);
     },
+    async restoreEnvironment() {
+      environments.push(ctx.sceneRecord?.environment || { mode: 'gray', rotation: 0 });
+    },
     async asset() {
       return { id: 'migrated' };
     },
@@ -74,6 +78,7 @@ function fixture({ data = new ArrayBuffer(8), errorAt, save = true } = {}) {
     writes,
     loaded,
     messages,
+    environments,
     saved,
     start: (query = '') => ctx.startScene(new URLSearchParams(query))
   };
@@ -170,4 +175,49 @@ test('upgrading Alhambra v1 retains placed objects in the same scene', async () 
   assert.equal(f.ctx.sceneRecord.baseId, 'demo-alhambra-v5');
   assert.deepEqual([...f.ctx.placed.keys()], ['placed']);
   assert.deepEqual(f.ctx.sceneRecord.objects[0].position, [1, 0, 3]);
+});
+
+
+test('environment settings belong to each scene and switch with it', async () => {
+  const f = fixture();
+  f.saved.environment = { mode: 'sky', rotation: 0 };
+  await f.start();
+  assert.deepEqual(f.environments.at(-1), f.saved.environment);
+  await f.ctx.demo();
+  assert.deepEqual(f.environments.at(-1), { mode: 'gray', rotation: 0 });
+  assert.equal(f.writes.at(-1)[1].id, 'demo-makerspace');
+  await f.ctx.latest();
+  assert.deepEqual(f.environments.at(-1), f.saved.environment);
+});
+
+test('export contains environment and embedded image, import restores it', async (t) => {
+  const f = fixture();
+  const environment = {mode:'panorama', rotation:123, panorama:'data:image/jpeg;base64,AAAA'};
+  f.saved.environment = environment;
+  await f.start();
+  for (const [id,kind] of [['private','world'],['one','object'],['two','object']])
+    f.ctx.models.set(id,{id,name:id,kind});
+  f.ctx.modelData = async () => new Uint8Array([1,2,3]).buffer;
+  let exported;
+  t.mock.method(URL,'createObjectURL',(blob)=>{exported=blob;return 'blob:test';});
+  t.mock.method(URL,'revokeObjectURL',()=>{});
+  t.mock.method(globalThis,'setTimeout',()=>0);
+  const oldDoc=globalThis.document;
+  globalThis.document={createElement:()=>({click(){}})};
+  t.after(()=>{if(oldDoc===undefined)delete globalThis.document;else globalThis.document=oldDoc;});
+  await f.ctx.$('exportScene').onclick();
+  const payload=JSON.parse(await exported.text());
+  assert.deepEqual(payload.scene.environment,environment);
+  assert.equal(payload.version,1);
+  f.ctx.uid=()=>Math.random().toString(36);
+  f.ctx.placementType=()=> 'horizontal';
+  f.ctx.modelMeta=m=>m;
+  f.ctx.GLTFLoader=class { async parseAsync(){return {scene:{}};} };
+  f.ctx.disposeGraph=()=>{};
+  f.ctx.save=async()=>{};
+  f.ctx.$('sceneFile').files=[{text:async()=>JSON.stringify(payload)}];
+  await f.ctx.$('sceneFile').onchange();
+  assert.deepEqual(f.ctx.sceneRecord.environment,environment);
+  assert.deepEqual(f.environments.at(-1),environment);
+  assert.deepEqual(f.writes.filter(([store])=>store==='scenes').at(-1)[1].environment,environment);
 });

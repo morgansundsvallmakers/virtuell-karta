@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>Virtuell karta</title>
-    <link rel="stylesheet" href="./style.css?v=mouse1" />
+    <link rel="stylesheet" href="./style.css?v=environment1" />
     <script type="importmap">
       {
         "imports": {
@@ -59,6 +59,28 @@
             <input id="invertMouseY" type="checkbox" />
             Invertera musens Y-axel
           </label>
+        </details>
+        <details class="menuGroup">
+          <summary>Miljö</summary>
+          <label class="viewControl">
+            Bakgrund
+            <select id="environmentMode" disabled>
+              <option value="gray">Grå</option>
+              <option value="sky">Blå himmel</option>
+              <option id="environmentPanoramaOption" value="panorama" disabled>Eget panorama</option>
+            </select>
+          </label>
+          <div class="menuRow">
+            <button type="button" id="environmentChoose" disabled>Importera 360°-bild</button>
+            <input id="environmentFile" type="file" accept="image/jpeg,image/png,image/webp" disabled />
+            <button type="button" id="environmentRemove" hidden>Ta bort panorama</button>
+          </div>
+          <label class="viewControl" id="environmentRotateRow" hidden>
+            Panoramats riktning
+            <input id="environmentRotation" type="range" min="0" max="359" step="1" value="0" />
+            <output id="environmentDegrees" for="environmentRotation">0°</output>
+          </label>
+          <div id="environmentNote" role="status"></div>
         </details>
         <details class="menuGroup">
           <summary id="objectsToggle">Föremål och modellbibliotek</summary>
@@ -172,7 +194,7 @@
       ><button id="doorAction" style="display: none">Använd (E)</button
       ><button id="heldAction" style="display: none">Använd i handen</button>
     </div>
-    <script type="module" src="./js/main.js?v=alhambra5"></script>
+    <script type="module" src="./js/main.js?v=environment1"></script>
   </body>
 </html>
 
