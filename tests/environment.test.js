@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { init, normalizeEnvironment, panoramaSize, skyPixels, nightPixels } from '../js/environment.js';
+import { init, normalizeEnvironment, panoramaSize, skyPixels, nightPixels, landscapePixels } from '../js/environment.js';
 
 const pano='data:image/jpeg;base64,AAAA';
 test('environment is backward compatible and only allows bounded local images', () => {
@@ -175,4 +175,50 @@ test('night mode persists, restores, and disposes summer and night textures on s
   await ctx.restoreEnvironment();
   assert.equal(ctx.$('environmentMode').value,'night');
   assert.equal(ctx.scene.background.mapping,2);
+});
+
+test('daylight landscapes have seamless silhouettes, identical sky and uniform poles', () => {
+  const w=256,h=128, sky=skyPixels(w,h);
+  const med=landscapePixels('mediterranean',w,h), sweden=landscapePixels('swedish',w,h);
+  assert.notDeepEqual(med,sweden);
+  for(const p of [med,sweden]){
+    assert.equal(p.byteLength,w*h*4);
+    assert.deepEqual(p.slice(0,w*20*4),sky.slice(0,w*20*4));
+    const pixel=(x,y)=>[...p.slice((x+y*w)*4,(x+y*w)*4+4)];
+    for(let y=0;y<h;y++)assert.deepEqual(pixel(0,y),pixel(w-1,y));
+    for(let x=0;x<w;x++){
+      assert.deepEqual(pixel(x,0),pixel(0,0));
+      assert.deepEqual(pixel(x,h-1),pixel(0,h-1));
+    }
+    const mid=Math.floor(h/2)*w*4;
+    assert.notDeepEqual(p.slice(mid,mid+w*4),sky.slice(mid,mid+w*4));
+  }
+  assert.deepEqual(med,landscapePixels('mediterranean',w,h));
+});
+test('both daylight landscape presets persist and rotate without recreating the texture', async()=>{
+  const {ctx,saved,rendered}=fixture();
+  ctx.sceneRecord={id:'a'};
+  await ctx.restoreEnvironment();
+  for(const mode of ['mediterranean','swedish']){
+    const old=ctx.scene.background;
+    ctx.$('environmentMode').value=mode;
+    await ctx.$('environmentMode').onchange();
+    const texture=ctx.scene.background;
+    assert.equal(texture.mapping,2);
+    assert.equal(ctx.$('environmentRotateRow').hidden,false);
+    ctx.$('environmentRotation').value='90';
+    await ctx.$('environmentRotation').onchange();
+    assert.equal(ctx.scene.background,texture);
+    assert.deepEqual(rendered.at(-1),[0,Math.PI/2,0]);
+    assert.deepEqual(saved.at(-1).environment,{mode,rotation:90});
+    if(old.dispose)assert.equal(old.disposed,true);
+  }
+  const savedScene=structuredClone(saved.at(-1));
+  ctx.sceneRecord={id:'b'};
+  await ctx.restoreEnvironment();
+  assert.equal(ctx.$('environmentRotateRow').hidden,true);
+  ctx.sceneRecord=savedScene;
+  await ctx.restoreEnvironment();
+  assert.equal(ctx.$('environmentMode').value,'swedish');
+  assert.deepEqual(rendered.at(-1),[0,Math.PI/2,0]);
 });

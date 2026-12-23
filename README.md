@@ -22,7 +22,7 @@ I demovärlden kan du prova styrningen och byggfunktionerna utan att ändra din 
 - Gå omkring i förstapersonsperspektiv med gravitation och kollisionshantering.
 - Spring, hoppa, huka dig, lägg dig ned, luta dig åt sidan och titta närmare på föremål.
 - Växla mellan förstapersonsvy och översiktsvy.
-- Välj grå bakgrund, sommarhimmel, nattlandskap eller eget 360°-panorama per scen.
+- Välj grå bakgrund, sommarhimmel, nattlandskap, medelhavslandskap, svenskt sommarlandskap eller eget 360°-panorama per scen.
 - Placera, rotera, kopiera och ta bort föremål.
 - Placera föremål på horisontella ytor, väggar och tak.
 - Plocka upp, bära och använda interaktiva föremål.
@@ -73,9 +73,9 @@ Menyn är uppdelad i fällbara grupper: **Värld och scen**, **Vy**, **Miljö**,
 
 ## Miljö och horisont
 
-Öppna en värld och välj **Verktyg → Miljö**. Grå bakgrund är standard även för äldre scener. Välj **Sommarhimmel** för en inbyggd, procedurgenererad himmel med moln, **Nattlandskap** för stjärnhimmel och avlägsna bergssilhuetter, eller **Importera 360°-bild** för ett eget panorama med himmel och landskap runt världen. Importen stöder equirektangulära JPG-, PNG- och WebP-bilder med proportionerna 2:1, upp till 24 MB. Bilden skalas vid behov ned till 4096 × 2048 pixlar och lagras som JPEG. Med reglaget kan panoramat roteras runt vertikalaxeln.
+Öppna en värld och välj **Verktyg → Miljö**. Grå bakgrund är standard även för äldre scener. Välj **Sommarhimmel** för en inbyggd, procedurgenererad himmel med moln, **Nattlandskap** för stjärnhimmel och avlägsna bergssilhuetter, **Medelhavslandskap** för berg och kullar i varma färger, **Svenskt sommarlandskap** för grönskande skog och ängar, eller **Importera 360°-bild** för ett eget panorama med himmel och landskap runt världen. Importen stöder equirektangulära JPG-, PNG- och WebP-bilder med proportionerna 2:1, upp till 24 MB. Bilden skalas vid behov ned till 4096 × 2048 pixlar och lagras som JPEG. Med reglaget kan landskapen och det egna panoramat roteras runt vertikalaxeln.
 
-De inbyggda himlarna genereras vid behov i 1024 × 512 pixlar (2 MiB rå RGBA-textur vardera). Endast den valda bakgrundens textur behålls; renderaren kan skapa ytterligare grafikresurser. Inställningen sparas lokalt **per scen**, även för demovärldarna. Panoramat ingår i scenens JSON-export, också när det tillfälligt är dolt. Välj **Ta bort panorama** för att rensa bilddata. Ingen bild laddas upp till en server. Bakgrunden är visuell och ligger på skenbart oändligt avstånd: den skapar varken mark, kollisioner, ljus eller skuggor.
+De inbyggda miljöerna genereras vid behov i 1024 × 512 pixlar (2 MiB rå RGBA-textur vardera). Endast den valda bakgrundens textur behålls; renderaren kan skapa ytterligare grafikresurser. Inställningen sparas lokalt **per scen**, även för demovärldarna. Panoramat ingår i scenens JSON-export, också när det tillfälligt är dolt. Välj **Ta bort panorama** för att rensa bilddata. Ingen bild laddas upp till en server. Bakgrunden är visuell och ligger på skenbart oändligt avstånd: den skapar varken mark, kollisioner, ljus eller skuggor.
 
 ## Byggläge och besöksläge
 

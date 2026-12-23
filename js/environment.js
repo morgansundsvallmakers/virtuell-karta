@@ -10,7 +10,7 @@ export function normalizeEnvironment(value) {
     typeof value?.panorama === 'string' &&
     value.panorama.length <= MAX_EMBED_CHARS &&
     IMAGE_DATA.test(value.panorama);
-  let mode = ['gray', 'sky', 'night', 'panorama'].includes(value?.mode) ? value.mode : 'gray';
+  let mode = ['gray', 'sky', 'night', 'mediterranean', 'swedish', 'panorama'].includes(value?.mode) ? value.mode : 'gray';
   if (mode === 'panorama' && !validImage) mode = 'gray';
   const rotation = Number.isFinite(value?.rotation)
     ? ((Math.round(value.rotation) % 360) + 360) % 360
@@ -129,6 +129,109 @@ export function nightPixels(width = 1024, height = 512) {
   return data;
 }
 
+// Original daylight landscapes. These are angular horizon illustrations,
+// not terrain meshes or geographical reconstructions. The 360-degree
+// profiles wrap at the seam, and the ground fades near the lower pole.
+export function landscapePixels(mode, width = 1024, height = 512) {
+  if (!['mediterranean', 'swedish'].includes(mode)) throw Error('Okänt landskap.');
+  const data = skyPixels(width, height);
+  const mediterranean = mode === 'mediterranean';
+  const period = width - 1;
+  const tau = 2 * Math.PI;
+  const altitudes = Array.from({ length: height }, (_, y) => Math.cos(Math.PI * y / (height - 1)));
+  function hash(x, y) {
+    let n = Math.imul(x + 197, 374761393) ^ Math.imul(y + 83, 668265263);
+    n = Math.imul(n ^ (n >>> 13), 1274126177);
+    return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+  }
+  function noise(u, v, nx, ny, seed) {
+    const x = u * nx, y = v * ny, ix = Math.floor(x), iy = Math.floor(y);
+    const fx = smooth(x - ix), fy = smooth(y - iy);
+    const a = ((ix % nx) + nx) % nx + seed, b = (((ix + 1) % nx) + nx) % nx + seed;
+    return mix(mix(hash(a, iy), hash(b, iy), fx), mix(hash(a, iy + 1), hash(b, iy + 1), fx), fy);
+  }
+  const ridge = (u, n, seed) => noise(u, .3, n, 1, seed);
+  const rough = (u, seed) => .58 * ridge(u, 17, seed) + .28 * ridge(u, 37, seed + 73) + .14 * ridge(u, 91, seed + 237);
+  // Individual tree crowns along the nearest, irregular forest line.
+  function trees(u, count, seed, conifer) {
+    const pos = u * count, center = Math.floor(pos);
+    let tallest = 0;
+    for (let k = center - 1; k <= center + 1; k++) {
+      const wrapped = ((k % count) + count) % count;
+      const d = Math.abs(pos - (k + .15 + .7 * hash(wrapped, seed)));
+      const span = .40 + .28 * hash(wrapped, seed + 1);
+      const h = .010 + .045 * Math.pow(hash(wrapped, seed + 2), 1.4);
+      const pine = conifer && hash(wrapped, seed + 3) > .27;
+      const shape = clamp(1 - d / span);
+      tallest = Math.max(tallest, h * (pine ? shape : Math.sqrt(shape)));
+    }
+    return tallest;
+  }
+  const groundColor = mediterranean ? [139, 131, 98] : [106, 124, 81];
+  const layers = mediterranean ? [
+    { top: [142, 159, 177], foot: [162, 175, 183], detail: 15 },
+    { top: [136, 146, 136], foot: [167, 166, 139], detail: 22 },
+    { top: [133, 139, 98], foot: [155, 150, 103], detail: 27 },
+    { top: [120, 132, 83], foot: [158, 143, 100], detail: 28 }
+  ] : [
+    { top: [132, 159, 170], foot: [147, 174, 178], detail: 10 },
+    { top: [92, 130, 126], foot: [119, 152, 140], detail: 17 },
+    { top: [58, 95, 73], foot: [85, 121, 81], detail: 22 },
+    { top: [123, 151, 81], foot: [135, 157, 92], detail: 22 }
+  ];
+  for (let x = 0; x < width; x++) {
+    const u = (x % period) / period;
+    const a = tau * u;
+    // Mediterranean mountains vary between high craggy ridges and low hills.
+    // The Swedish horizon is gentler with a detailed mixed forest edge.
+    const profiles = mediterranean ? [
+      .055 + .19 * Math.pow(.5 + .5 * Math.sin(2 * a + .8), 1.6)
+        + .105 * rough(u, 31) + .023 * ridge(u, 43, 26),
+      .023 + .11 * ridge(u, 9, 61) + .033 * rough(u, 17),
+      -.008 + .085 * ridge(u, 7, 86) + .020 * rough(u, 41),
+      -.060 + .055 * ridge(u, 5, 151)
+    ] : [
+      .047 + .043 * ridge(u, 6, 43) + .014 * rough(u, 8),
+      .018 + .031 * ridge(u, 9, 53) + .018 * rough(u, 20),
+      -.019 + .044 * ridge(u, 7, 33) + trees(u, 170, 172, true) * (.55 + .7 * ridge(u, 14, 16)) + .006 * ridge(u, 100, 19),
+      -.049 + .035 * ridge(u, 6, 121)
+    ];
+    // Keep ridges visually separated, including when a nearby hill is higher
+    // than a distant one. Tree and foliage colors vary even at the skyline.
+    const grainX = ridge(u, 101, 57);
+    const relief = (ridge(u, 28, 35) - ridge((u + .003) % 1, 28, 35)) * 40;
+    for (let y = 0; y < height; y++) {
+      const alt = altitudes[y], i = (y * width + x) * 4;
+      if (alt > .40) continue;
+      const v = y / (height - 1);
+      const polar = smooth((-alt - .10) / .70);
+      const patch = noise(u, v, 54, 35, 44);
+      const crags = noise(u, v, 122, 57, 14);
+      const broad = noise(u, v, 18, 19, 79);
+      for (let l = 0; l < layers.length; l++) {
+        const cover = smooth((profiles[l] - alt + .004) / .008);
+        if (!cover) continue;
+        const { top, foot, detail } = layers[l];
+        const down = smooth((profiles[l] - alt) / (l === 3 ? .28 : .13));
+        const texture = (patch - .5) * detail + (crags - .5) * detail * .55
+          + (broad - .5) * detail * .75 + (grainX - .5) * detail * .25
+          + (mediterranean && l < 2 ? relief * (1 - down) : 0);
+        for (let c = 0; c < 3; c++) {
+          const color = mix(top[c], foot[c], down) + texture;
+          data[i + c] = Math.round(mix(data[i + c], color, cover));
+        }
+      }
+      for (let c = 0; c < 3; c++) data[i + c] = Math.round(mix(data[i + c], groundColor[c], polar));
+    }
+  }
+  // Seam and poles must be constant under longitude wrapping.
+  for (let y = 0; y < height; y++) {
+    const i = y * width * 4;
+    data.copyWithin(i + period * 4, i, i + 4);
+  }
+  return data;
+}
+
 function readImage(url) {
   return new Promise((resolve, reject) => {
     const image = new Image();
@@ -165,6 +268,8 @@ async function importPanorama(file) {
   }
 }
 
+const rotatable = (mode) => ['panorama', 'mediterranean', 'swedish'].includes(mode);
+
 export function init(ctx) {
   const { THREE } = ctx;
   const modeSelect = ctx.$('environmentMode');
@@ -186,7 +291,7 @@ export function init(ctx) {
     fileInput.disabled = disabled;
     panoramaOption.disabled = !settings.panorama;
     modeSelect.value = settings.mode;
-    rotateRow.hidden = settings.mode !== 'panorama';
+    rotateRow.hidden = !rotatable(settings.mode);
     rotate.disabled = disabled;
     rotate.value = String(settings.rotation);
     degrees.textContent = settings.rotation + '°';
@@ -196,9 +301,10 @@ export function init(ctx) {
 
   async function loadTexture(next) {
     let texture;
-    if (next.mode === 'sky' || next.mode === 'night') {
+    if (next.mode !== 'panorama') {
       // A DataTexture uses bottom-up UV rows, unlike a top-down HTML image.
-      const source = next.mode === 'night' ? nightPixels() : skyPixels();
+      const source = next.mode === 'night' ? nightPixels()
+        : next.mode === 'sky' ? skyPixels() : landscapePixels(next.mode);
       const pixels = new Uint8Array(source.length), stride = 1024 * 4;
       for(let y=0;y<512;y++) pixels.set(source.subarray(y*stride,(y+1)*stride),(511-y)*stride);
       texture = new THREE.DataTexture(pixels, 1024, 512, THREE.RGBAFormat);
@@ -228,7 +334,7 @@ export function init(ctx) {
     activeTexture = texture;
     settings = next;
     ctx.scene.background = texture || new THREE.Color(0xa6b1bc);
-    ctx.scene.backgroundRotation.set(0, next.mode === 'panorama' ? next.rotation * Math.PI / 180 : 0, 0);
+    ctx.scene.backgroundRotation.set(0, rotatable(next.mode) ? next.rotation * Math.PI / 180 : 0, 0);
     if (old && old !== texture) old.dispose();
     sync();
     return next;
@@ -248,7 +354,7 @@ export function init(ctx) {
 
   async function update(makeNext) {
     if (ctx.busy || !ctx.sceneRecord) {
-      ctx.scene.backgroundRotation.set(0, settings.mode === 'panorama' ? settings.rotation * Math.PI / 180 : 0, 0);
+      ctx.scene.backgroundRotation.set(0, rotatable(settings.mode) ? settings.rotation * Math.PI / 180 : 0, 0);
       sync(); return;
     }
     await ctx.guard(async () => {
@@ -282,7 +388,7 @@ export function init(ctx) {
     return update(async () => ({ mode: 'panorama', rotation: 0, panorama: await importPanorama(file) }));
   };
   rotate.oninput = () => {
-    if (ctx.busy || settings.mode !== 'panorama') { sync(); return; }
+    if (ctx.busy || !rotatable(settings.mode)) { sync(); return; }
     const value = Number(rotate.value);
     degrees.textContent = value + '°';
     ctx.scene.backgroundRotation.set(0, value * Math.PI / 180, 0);
@@ -291,7 +397,10 @@ export function init(ctx) {
     const rotation = Number(rotate.value);
     return update((prev) => ({ ...prev, rotation }));
   };
-  remove.onclick = () => update((prev) => ({ mode: prev.mode === 'panorama' ? 'gray' : prev.mode, rotation: 0 }));
+  remove.onclick = () => update((prev) => ({
+    mode: prev.mode === 'panorama' ? 'gray' : prev.mode,
+    rotation: prev.mode === 'panorama' ? 0 : prev.rotation
+  }));
 
   Object.assign(ctx, { restoreEnvironment, applyEnvironment: apply });
   sync();
