@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { init, normalizeEnvironment, panoramaSize, skyPixels } from '../js/environment.js';
+import { init, normalizeEnvironment, panoramaSize, skyPixels, nightPixels } from '../js/environment.js';
 
 const pano='data:image/jpeg;base64,AAAA';
 test('environment is backward compatible and only allows bounded local images', () => {
@@ -139,4 +139,40 @@ test('image picker creates a bounded self-contained panorama and rejects wrong a
   await assert.rejects(input.onchange(),/2:1/);
   assert.equal(ctx.sceneRecord.environment.panorama,pano);
   assert.equal(saved.length,1);
+});
+
+test('night panorama is deterministic, seamless, dark and contains stars', () => {
+  const w=1024,h=512,p=nightPixels(w,h);
+  assert.equal(p.byteLength,2*1024*1024);
+  assert.deepEqual(p,nightPixels(w,h));
+  const pixel=(x,y)=>[...p.slice((x+y*w)*4,(x+y*w)*4+4)];
+  for(let y=0;y<h;y++)assert.deepEqual(pixel(0,y),pixel(w-1,y));
+  for(let x=0;x<w;x++){
+    assert.deepEqual(pixel(x,0),pixel(0,0));
+    assert.deepEqual(pixel(x,h-1),pixel(0,h-1));
+  }
+  let stars=0;
+  for(let i=0;i<w*200*4;i+=4) if(p[i+2]>130)stars++;
+  assert.ok(stars>30&&stars<5000);
+  assert.ok(pixel(0,0)[2]<40);
+});
+test('night mode persists, restores, and disposes summer and night textures on switch', async()=>{
+  const {ctx,saved}=fixture();
+  ctx.sceneRecord={id:'a',environment:{mode:'sky',rotation:0}};
+  await ctx.restoreEnvironment();
+  const summer=ctx.scene.background;
+  ctx.$('environmentMode').value='night';
+  await ctx.$('environmentMode').onchange();
+  const night=ctx.scene.background;
+  assert.notEqual(summer,night);
+  assert.equal(summer.disposed,true);
+  assert.equal(night.mapping,2);
+  assert.deepEqual(saved.at(-1).environment,{mode:'night',rotation:0});
+  ctx.sceneRecord={id:'b'};
+  await ctx.restoreEnvironment();
+  assert.equal(night.disposed,true);
+  ctx.sceneRecord=structuredClone(saved.at(-1));
+  await ctx.restoreEnvironment();
+  assert.equal(ctx.$('environmentMode').value,'night');
+  assert.equal(ctx.scene.background.mapping,2);
 });

@@ -9,7 +9,7 @@ importkartan i `index.html`. Ingen byggprocess behövs för GitHub Pages.
 | --- | --- |
 | `main.js` | Skapar det gemensamma kontextobjektet `ctx`, initierar moduler i ordning och kör renderingsslingan. |
 | `renderer.js` | Scen, kamera, ljus, renderer och översiktskontroller. |
-| `environment.js` | Scenens bakgrund: procedurhimmel, lokal 360°-bild, rotation och texturresurser. |
+| `environment.js` | Scenens bakgrund: procedurhimmel och nattlandskap, lokal 360°-bild, rotation och texturresurser. |
 | `world.js` | Läser in GLB-grundvärlden, startposition, tak och statisk kollision. |
 | `player.js` | Spelarens kapsel, gång, hopp, hukning, liggande, lutning och kamera. |
 | `controls.js` | Tangentbord, muslås, musknappar, pekstyrning och personliga musinställningar i localStorage. |

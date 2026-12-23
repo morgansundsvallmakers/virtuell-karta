@@ -10,7 +10,7 @@ export function normalizeEnvironment(value) {
     typeof value?.panorama === 'string' &&
     value.panorama.length <= MAX_EMBED_CHARS &&
     IMAGE_DATA.test(value.panorama);
-  let mode = ['gray', 'sky', 'panorama'].includes(value?.mode) ? value.mode : 'gray';
+  let mode = ['gray', 'sky', 'night', 'panorama'].includes(value?.mode) ? value.mode : 'gray';
   if (mode === 'panorama' && !validImage) mode = 'gray';
   const rotation = Number.isFinite(value?.rotation)
     ? ((Math.round(value.rotation) % 360) + 360) % 360
@@ -63,6 +63,68 @@ export function skyPixels(width = 1024, height = 512) {
       for (let c = 0; c < 3; c++) data[i + c] = Math.round(mix(base[c], [245, 248, 250][c], cloud));
       data[i + 3] = 255;
     }
+  }
+  return data;
+}
+
+// Lightweight original night panorama: a blue-black sky, deterministic
+// stars and two distant mountain silhouettes. No external image assets.
+export function nightPixels(width = 1024, height = 512) {
+  const data = new Uint8Array(width * height * 4);
+  const tau = 2 * Math.PI;
+  const period = width - 1;
+  for (let x = 0; x < width; x++) {
+    const a = tau * (x % period) / period;
+    const distant = .034 + .013 * Math.sin(3 * a + .6)
+      + .009 * Math.sin(7 * a + 1.8) + .005 * Math.sin(17 * a);
+    const near = .015 + .009 * Math.sin(5 * a + 2.8)
+      + .006 * Math.sin(11 * a) + .004 * Math.sin(23 * a + 1);
+    for (let y = 0; y < height; y++) {
+      const alt = Math.cos(Math.PI * y / (height - 1));
+      const haze = Math.exp(-Math.max(0, alt) * 5);
+      const farCover = smooth((distant - alt + .004) / .008);
+      const nearCover = smooth((near - alt + .004) / .008);
+      const lower = smooth((-alt - .04) / .4);
+      const i = (y * width + x) * 4;
+      for (let c = 0; c < 3; c++) {
+        const sky = mix([5, 9, 25][c], [43, 61, 93][c], haze);
+        const ridge = mix(sky, [20, 29, 48][c], farCover);
+        data[i + c] = Math.round(mix(mix(ridge, [8, 15, 27][c], nearCover), [5, 9, 15][c], lower));
+      }
+      data[i + 3] = 255;
+    }
+  }
+  let seed = 0x4ab19c23;
+  const random = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  const scale = width / 1024;
+  const count = Math.round(680 * Math.min(1, scale * scale));
+  for (let n = 0; n < count; n++) {
+    const x = random() * period;
+    // Uniform altitude distribution avoids clusters at the zenith.
+    const altitude = .08 + random() * .91;
+    const y = Math.acos(altitude) / Math.PI * (height - 1);
+    const bright = random();
+    const radius = Math.max(.65, (bright > .945 ? 2.2 : 1.15) * scale);
+    const strength = 42 + Math.pow(bright, 2) * 193;
+    const tint = random() < .18 ? [1, .84, .68] : [.83, .91, 1];
+    for (let iy = Math.max(1, Math.floor(y - radius)); iy <= Math.min(height - 2, Math.ceil(y + radius)); iy++) {
+      for (let ix = Math.floor(x - radius); ix <= Math.ceil(x + radius); ix++) {
+        const d = Math.hypot(ix - x, iy - y) / radius;
+        if (d >= 1) continue;
+        const wrapped = ((ix % period) + period) % period;
+        const i = (iy * width + wrapped) * 4;
+        const amount = strength * (1 - smooth(d));
+        for (let c = 0; c < 3; c++) data[i + c] = Math.min(255, data[i + c] + amount * tint[c]);
+      }
+    }
+  }
+  // Keep the 360° seam exactly continuous, including stars at the seam.
+  for (let y = 0; y < height; y++) {
+    const i = y * width * 4;
+    data.copyWithin(i + period * 4, i, i + 4);
   }
   return data;
 }
@@ -134,9 +196,10 @@ export function init(ctx) {
 
   async function loadTexture(next) {
     let texture;
-    if (next.mode === 'sky') {
+    if (next.mode === 'sky' || next.mode === 'night') {
       // A DataTexture uses bottom-up UV rows, unlike a top-down HTML image.
-      const source = skyPixels(), pixels = new Uint8Array(source.length), stride = 1024 * 4;
+      const source = next.mode === 'night' ? nightPixels() : skyPixels();
+      const pixels = new Uint8Array(source.length), stride = 1024 * 4;
       for(let y=0;y<512;y++) pixels.set(source.subarray(y*stride,(y+1)*stride),(511-y)*stride);
       texture = new THREE.DataTexture(pixels, 1024, 512, THREE.RGBAFormat);
       texture.needsUpdate = true;
@@ -159,7 +222,7 @@ export function init(ctx) {
     const next = normalizeEnvironment(value);
     const needsTexture = next.mode !== 'gray';
     const same = activeTexture && next.mode === settings.mode &&
-      (next.mode === 'sky' || next.panorama === settings.panorama);
+      (next.mode !== 'panorama' || next.panorama === settings.panorama);
     const texture = needsTexture ? (same ? activeTexture : await loadTexture(next)) : null;
     const old = activeTexture;
     activeTexture = texture;

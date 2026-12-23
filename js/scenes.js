@@ -1,4 +1,4 @@
-import { normalizeEnvironment } from './environment.js?v=environment1';
+import { normalizeEnvironment } from './environment.js?v=environment2';
 import { radiationProperties } from './radiation.js?v=radiation1';
 // scenes subsystem. Dependencies are supplied by main.js through ctx.
 export function init(ctx) {
