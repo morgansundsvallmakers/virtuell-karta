@@ -106,7 +106,15 @@ export function init(ctx) {
     ctx.$('actions').style.display = m === 'walk' ? 'flex' : 'none';
     keys.clear();
     ctx.jumpQueued = false;
-    for (const o of ctx.roofs) o.visible = m === 'walk';
+    let roofsChanged = false;
+    for (const o of ctx.roofs) {
+      const visible = m === 'walk';
+      if (o.visible !== visible) {
+        o.visible = visible;
+        roofsChanged = true;
+      }
+    }
+    if (roofsChanged) ctx.invalidateShadows?.();
   }
   function reset() {
     if (!ctx.world) return;

@@ -133,8 +133,10 @@ export function init(ctx) {
         d.angle = old;
         refreshDoor(d);
         ctx.status('Dörrens rörelse blockerad – backa undan.');
-      } else if (Math.abs(d.target - d.angle) < 1e-7) {
-        ctx.status(d.target === d.open ? 'Dörr öppen.' : 'Dörr stängd.');
+      } else {
+        if (d.angle !== old) ctx.invalidateShadows?.();
+        if (Math.abs(d.target - d.angle) < 1e-7)
+          ctx.status(d.target === d.open ? 'Dörr öppen.' : 'Dörr stängd.');
       }
     }
   }

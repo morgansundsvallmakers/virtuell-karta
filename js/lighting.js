@@ -69,6 +69,24 @@ export function init(ctx) {
   let enabled = false;
 
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  // The world-space shadow camera does not follow the viewer. Reuse its
+  // depth map until a caster, the light direction or the shadow setup changes.
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = false;
+  ctx.shadowMapUpdates = 0;
+  function invalidateShadows() {
+    if (!renderer.shadowMap.enabled) return;
+    renderer.shadowMap.needsUpdate = true;
+    sun.shadow.needsUpdate = true;
+  }
+  ctx.canvas?.addEventListener('webglcontextrestored', invalidateShadows);
+  function renderFrame() {
+    const pending = renderer.shadowMap.enabled && renderer.shadowMap.needsUpdate;
+    renderer.render(ctx.scene, ctx.camera);
+    // Three resets needsUpdate after processing the shadow pass. Several
+    // invalidations in a physics frame are coalesced into a single pass.
+    if (pending && !renderer.shadowMap.needsUpdate) ctx.shadowMapUpdates++;
+  }
   ctx.scene.add(sun.target);
 
   function sync() {
@@ -130,7 +148,8 @@ export function init(ctx) {
       renderer.shadowMap.enabled = on;
       sun.castShadow = on;
       if (on) sun.shadow.mapSize.set(size, size);
-      renderer.shadowMap.needsUpdate = true;
+      renderer.shadowMap.needsUpdate = false;
+      invalidateShadows();
     }
     const key = [a, e, mapSize].join(':');
     if (fittedBounds !== ctx.bounds || frameKey !== key) {
@@ -150,7 +169,7 @@ export function init(ctx) {
       sun.shadow.bias = -.00012;
       sun.shadow.normalBias = Math.min(.09, Math.max(.008,
         2 * Math.max(frame.halfWidth, frame.halfHeight) / (mapSize || 1024) * .35));
-      sun.shadow.needsUpdate = true;
+      invalidateShadows();
     }
   }
 
@@ -203,7 +222,9 @@ export function init(ctx) {
   brightness.oninput = () => applyLights();
 
   Object.assign(ctx, {
-    markShadowRoot,
+    markShadowRoot(root) { markShadowRoot(root); invalidateShadows(); },
+    invalidateShadows,
+    renderFrame,
     restoreLighting,
     setLightingBackground(mode) { background = mode; applyLights(); }
   });

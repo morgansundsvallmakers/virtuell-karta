@@ -13,21 +13,21 @@ $('panelToggle').onclick = () => {
 import { init as init_renderer } from './renderer.js?v=lighting1';
 import { init as init_storage } from './storage.js?v=radiation1';
 import { init as init_collision } from './collision.js?v=refactor1';
-import { init as init_player } from './player.js?v=refactor1';
-import { init as init_doors } from './doors.js?v=refactor1';
+import { init as init_player } from './player.js?v=shadowcache1';
+import { init as init_doors } from './doors.js?v=shadowcache1';
 import { init as init_controls } from './controls.js?v=mouse1';
 import { init as init_world } from './world.js?v=lighting1';
 import { init as init_variants } from './variants.js?v=lighting1';
 import { init as init_cache } from './model-cache.js?v=refactor1';
-import { init as init_objects } from './objects.js?v=lighting1';
+import { init as init_objects } from './objects.js?v=shadowcache1';
 import { init as init_library } from './library.js?v=menu1';
-import { init as init_lighting } from './lighting.js?v=lighting1';
+import { init as init_lighting } from './lighting.js?v=shadowcache1';
 import { init as init_environment } from './environment.js?v=lighting1';
-import { init as init_scenes } from './scenes.js?v=lighting1';
-import { init as init_interaction } from './interaction.js?v=wall1';
+import { init as init_scenes } from './scenes.js?v=shadowcache1';
+import { init as init_interaction } from './interaction.js?v=shadowcache1';
 import { init as init_radiation } from './radiation.js?v=carry1';
 import { init as init_modelProperties } from './model-properties.js?v=radiation1';
-import { init as init_diagnostics } from './diagnostics.js?v=menu1';
+import { init as init_diagnostics } from './diagnostics.js?v=shadowcache1';
 const ctx = {
   THREE,
   GLTFLoader,
@@ -91,7 +91,7 @@ ctx.renderer.setAnimationLoop((now) => {
   } else if (ctx.mode === 'overview') ctx.orbit.update();
   ctx.updateInteraction();
   ctx.updateRadiation(now);
-  ctx.renderer.render(ctx.scene, ctx.camera);
+  ctx.renderFrame();
   ctx.diagnosticsFrame?.(now);
 });
 addEventListener('resize', () => {

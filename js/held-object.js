@@ -70,6 +70,7 @@ export function initHeldObject(ctx, { info }) {
     if (original) {
       original.node.visible = false;
       original.oct = null;
+      ctx.invalidateShadows?.();
     }
     if (!ctx.$('panel').classList.contains('collapsed')) ctx.$('panelToggle').click();
     info();

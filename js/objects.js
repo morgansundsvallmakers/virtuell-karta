@@ -17,6 +17,7 @@ export function init(ctx) {
       return item;
     } catch (e) {
       ctx.releaseModel(wrap);
+      ctx.invalidateShadows?.();
       throw e;
     }
   }
@@ -33,6 +34,7 @@ export function init(ctx) {
     ctx.releaseModel(item.node);
     item.oct = null;
     ctx.placed.delete(id);
+    ctx.invalidateShadows?.();
     if (ctx.selected === id) ctx.selected = null;
   }
   function clearObjects() {

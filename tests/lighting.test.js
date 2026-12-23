@@ -134,3 +134,63 @@ test('failed save restores previous lighting and shadow setting',async()=>{
   assert.equal(ctx.renderer.shadowMap.enabled,false);
   assert.equal(ctx.sceneRecord.lighting,undefined);
 });
+
+test('cached shadow map renders once, coalesces changes and ignores camera movement and brightness', async()=>{
+  const {ctx,sun}=context();
+  let shadowPasses=0,frames=0;
+  ctx.renderer.render=()=>{
+    frames++;
+    if(ctx.renderer.shadowMap.enabled && (ctx.renderer.shadowMap.autoUpdate || ctx.renderer.shadowMap.needsUpdate)){
+      shadowPasses++;
+      ctx.renderer.shadowMap.needsUpdate=false;
+      sun.shadow.needsUpdate=false;
+    }
+  };
+  ctx.world={};ctx.bounds={min:{x:0,y:0,z:0},max:{x:80,y:31,z:100}};
+  ctx.sceneRecord={id:'a',lighting:{mode:'day',shadows:true}};
+  ctx.restoreLighting();
+  assert.equal(ctx.renderer.shadowMap.autoUpdate,false);
+  assert.equal(ctx.renderer.shadowMap.needsUpdate,true);
+  for(let i=0;i<120;i++){
+    ctx.camera={position:{x:i}};
+    ctx.renderFrame();
+  }
+  assert.equal(frames,120);
+  assert.equal(shadowPasses,1);
+  assert.equal(ctx.shadowMapUpdates,1);
+  ctx.$('brightness').value='2';
+  ctx.$('brightness').oninput();
+  ctx.setLightingBackground('night');
+  ctx.renderFrame();
+  assert.equal(shadowPasses,1);
+  for(let i=0;i<8;i++)ctx.invalidateShadows();
+  ctx.renderFrame();
+  ctx.renderFrame();
+  assert.equal(shadowPasses,2);
+  assert.equal(ctx.shadowMapUpdates,2);
+  ctx.$('lightingAzimuth').value='110';
+  ctx.$('lightingAzimuth').oninput();
+  ctx.renderFrame();
+  assert.equal(shadowPasses,3);
+  await ctx.$('lightingAzimuth').onchange();
+  ctx.renderFrame();
+  assert.equal(shadowPasses,3);
+  ctx.markShadowRoot({traverse(fn){fn({isMesh:true,material:{opacity:1}});}});
+  ctx.renderFrame();
+  assert.equal(shadowPasses,4);
+  ctx.$('lightingQuality').value='2048';
+  await ctx.$('lightingQuality').onchange();
+  ctx.renderFrame();
+  assert.equal(shadowPasses,5);
+  ctx.$('lightingShadows').checked=false;
+  await ctx.$('lightingShadows').onchange();
+  ctx.invalidateShadows();
+  ctx.renderFrame();
+  assert.equal(shadowPasses,5);
+  assert.equal(ctx.renderer.shadowMap.needsUpdate,false);
+  ctx.$('lightingShadows').checked=true;
+  await ctx.$('lightingShadows').onchange();
+  ctx.renderFrame();
+  assert.equal(shadowPasses,6);
+  assert.equal(ctx.shadowMapUpdates,6);
+});

@@ -1,5 +1,5 @@
 // Coordinates interaction mode, target selection, UI and action routing.
-import { initHeldObject } from './held-object.js?v=wall1';
+import { initHeldObject } from './held-object.js?v=shadowcache1';
 import { initPlacement } from './placement.js?v=wall1';
 import { initObjectImport } from './object-import.js?v=refactor1';
 export function init(ctx) {

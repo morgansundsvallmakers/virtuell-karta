@@ -11,7 +11,8 @@ export function init(ctx) {
   const fmt = (n) => Math.round(n).toLocaleString('sv-SE'),
     mib = (n) => (n / 1048576).toLocaleString('sv-SE', { maximumFractionDigits: 1 }) + ' MiB';
   let start = 0,
-    frames = 0;
+    frames = 0,
+    lastShadowUpdates = 0;
   function memory(roots) {
     const geometries = new Set(),
       textures = new Set(),
@@ -156,11 +157,13 @@ export function init(ctx) {
     tableHost.replaceChildren(table);
   }
   function update(now) {
-    if (!start) start = now;
+    if (!start) { start = now; lastShadowUpdates = ctx.shadowMapUpdates || 0; }
     frames++;
     const elapsed = now - start;
     if (elapsed < 1000) return;
     const fps = (frames * 1000) / elapsed;
+    const shadowUpdates = ((ctx.shadowMapUpdates || 0) - lastShadowUpdates) * 1000 / elapsed;
+    lastShadowUpdates = ctx.shadowMapUpdates || 0;
     start = now;
     frames = 0;
     const info = ctx.renderer.info,
@@ -175,6 +178,7 @@ export function init(ctx) {
       'Diagnostik',
       fmt(fps) + ' FPS · ' + fmt(info.render.calls) + ' renderingsanrop',
       'Renderade trianglar: ' + fmt(info.render.triangles),
+      'Skuggkartor: ' + (ctx.renderer.shadowMap.enabled ? fmt(shadowUpdates) + '/s' : 'av'),
       'GPU-geometrier: ' +
         fmt(info.memory.geometries) +
         ' · texturer: ' +
