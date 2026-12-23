@@ -53,7 +53,7 @@ rör rendering eller interaktion ska normalt inte kräva ändringar av sparade
 scener. Nya spelmekaniska system bör få egna moduler i stället för att växa
 in i `interaction.js`.
 
-Scenposten har ett valfritt fält `environment` (mode, rotation och eventuellt en inbäddad JPEG-data-URL). Äldre scener får grå bakgrund. JSON-versionen och IndexedDB-schemat är oförändrade. `scenes.js` återställer miljöinställningen vid scenbyte; modulen hanterar enbart `scene.background` och dess rotation, inte ljus, grundvärld eller kollision. Bildimporten validerar bildformat, proportioner och storlek och kräver ingen extern bildtjänst.
+Scenposten har ett valfritt fält `environment` (mode, rotation och eventuellt en inbäddad JPEG-data-URL). Äldre scener får grå bakgrund. JSON-versionen och IndexedDB-schemat är oförändrade. `scenes.js` återställer miljöinställningen vid scenbyte; modulen hanterar `scene.background`, dess rotation och nattens separata stjärnpunkter. Stjärnorna ritas vid bortre djupplanet med begränsad skärmstorlek, och tas bort och frigörs vid miljöbyte. Miljön ändrar inte ljus, grundvärld eller kollision. Bildimporten validerar bildformat, proportioner och storlek och kräver ingen extern bildtjänst.
 
 Vid sidstart anropas `startScene` efter modulinitieringen, via samma `guard` som manuella scenåtgärder. Direktlänken till demo har företräde. Vanlig start utan egen sparad värld är inte ett fel. Misslyckad återställning av föremål lämnar ingen aktiv, ofullständig scen som kan sparas över den tidigare.
 

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { init, normalizeEnvironment, panoramaSize, skyPixels, nightPixels, landscapePixels } from '../js/environment.js';
+import { init, normalizeEnvironment, panoramaSize, skyPixels, nightPixels, landscapePixels, starField } from '../js/environment.js';
 
 const pano='data:image/jpeg;base64,AAAA';
 test('environment is backward compatible and only allows bounded local images', () => {
@@ -27,22 +27,30 @@ test('built-in sky has a seamless longitude and uniform poles', () => {
   assert.notDeepEqual(pixel(0,0),pixel(0,Math.floor(h/2)));
 });
 function fixture() {
-  const elements=new Map(), rendered=[], saved=[];
+  const elements=new Map(), rendered=[], saved=[], children=new Set();
   class Texture {
     constructor(image){this.image=image;this.disposed=false;}
     dispose(){this.disposed=true;}
   }
   class Color {constructor(value){this.value=value;}}
+  class BufferGeometry {
+    constructor(){this.attributes={};}
+    setAttribute(name,attr){this.attributes[name]=attr;}
+    dispose(){this.disposed=true;}
+  }
+  class BufferAttribute {constructor(array,itemSize){Object.assign(this,{array,itemSize});}}
+  class ShaderMaterial {constructor(options){Object.assign(this,options);}dispose(){this.disposed=true;}}
+  class Points {constructor(geometry,material){Object.assign(this,{geometry,material});}}
   const ctx={
-    THREE:{Texture,DataTexture:Texture,Color,RGBAFormat:1,EquirectangularReflectionMapping:2,SRGBColorSpace:'srgb',LinearFilter:3},
-    scene:{background:new Color(0xa6b1bc),backgroundRotation:{set(...v){rendered.push(v);}}},
+    THREE:{Texture,DataTexture:Texture,Color,BufferGeometry,BufferAttribute,ShaderMaterial,Points,RGBAFormat:1,EquirectangularReflectionMapping:2,SRGBColorSpace:'srgb',LinearFilter:3},
+    scene:{add(o){children.add(o);},remove(o){children.delete(o);},background:new Color(0xa6b1bc),backgroundRotation:{set(...v){rendered.push(v);}}},
     $(id){if(!elements.has(id))elements.set(id,{});return elements.get(id);},
     sceneRecord:null,
     async persist(){saved.push(structuredClone(ctx.sceneRecord));},
     async guard(fn){await fn();}
   };
   init(ctx);
-  return {ctx,rendered,saved};
+  return {ctx,rendered,saved,children};
 }
 test('scene change restores independent setting and disposes old textures', async () => {
   const {ctx}=fixture();
@@ -141,7 +149,7 @@ test('image picker creates a bounded self-contained panorama and rejects wrong a
   assert.equal(saved.length,1);
 });
 
-test('night panorama is deterministic, seamless, dark and contains stars', () => {
+test('night panorama is deterministic, seamless, dark and contains no baked-in stars', () => {
   const w=1024,h=512,p=nightPixels(w,h);
   assert.equal(p.byteLength,2*1024*1024);
   assert.deepEqual(p,nightPixels(w,h));
@@ -153,7 +161,7 @@ test('night panorama is deterministic, seamless, dark and contains stars', () =>
   }
   let stars=0;
   for(let i=0;i<w*200*4;i+=4) if(p[i+2]>130)stars++;
-  assert.ok(stars>30&&stars<5000);
+  assert.equal(stars,0);
   assert.ok(pixel(0,0)[2]<40);
 });
 test('night mode persists, restores, and disposes summer and night textures on switch', async()=>{
@@ -221,4 +229,43 @@ test('both daylight landscape presets persist and rotate without recreating the 
   await ctx.restoreEnvironment();
   assert.equal(ctx.$('environmentMode').value,'swedish');
   assert.deepEqual(rendered.at(-1),[0,Math.PI/2,0]);
+});
+
+test('star field has bounded screen sizes, valid celestial directions and low memory usage', ()=>{
+  const field=starField();
+  assert.deepEqual(field,starField());
+  assert.equal(field.positions.length,680*3);
+  const bytes=Object.values(field).reduce((n,a)=>n+a.byteLength,0);
+  assert.ok(bytes<24*1024);
+  for(let i=0;i<680;i++){
+    const [x,y,z]=field.positions.slice(i*3,i*3+3);
+    assert.ok(Math.abs(Math.hypot(x,y,z)-1)<1e-6);
+    assert.ok(y>.08&&y<=1);
+    assert.ok(field.sizes[i]>=1.25&&field.sizes[i]<=2.2);
+    assert.ok(field.brightness[i]>=.31&&field.brightness[i]<=.97);
+  }
+});
+test('night adds one non-interactive star layer and disposes it on leaving night', async()=>{
+  const {ctx,children}=fixture();
+  ctx.sceneRecord={id:'a',environment:{mode:'night',rotation:0}};
+  await ctx.restoreEnvironment();
+  assert.equal(children.size,1);
+  const stars=[...children][0];
+  assert.equal(stars.frustumCulled,false);
+  assert.equal(stars.material.depthWrite,false);
+  assert.equal(stars.material.depthTest,true);
+  assert.equal(stars.material.transparent,true);
+  assert.match(stars.material.vertexShader,/gl_Position.z = gl_Position.w/);
+  assert.match(stars.material.vertexShader,/min\(3.5,/);
+  stars.onBeforeRender({getPixelRatio:()=>3});
+  assert.equal(stars.material.uniforms.pixelRatio.value,2);
+  assert.doesNotThrow(()=>stars.raycast());
+  await ctx.restoreEnvironment();
+  assert.equal(children.size,1);
+  assert.equal([...children][0],stars);
+  ctx.$('environmentMode').value='sky';
+  await ctx.$('environmentMode').onchange();
+  assert.equal(children.size,0);
+  assert.equal(stars.geometry.disposed,true);
+  assert.equal(stars.material.disposed,true);
 });

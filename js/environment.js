@@ -67,8 +67,8 @@ export function skyPixels(width = 1024, height = 512) {
   return data;
 }
 
-// Lightweight original night panorama: a blue-black sky, deterministic
-// stars and two distant mountain silhouettes. No external image assets.
+// Lightweight original night panorama: a blue-black sky and distant mountain
+// silhouettes. Stars are rendered separately at screen-space point size.
 export function nightPixels(width = 1024, height = 512) {
   const data = new Uint8Array(width * height * 4);
   const tau = 2 * Math.PI;
@@ -94,39 +94,87 @@ export function nightPixels(width = 1024, height = 512) {
       data[i + 3] = 255;
     }
   }
+  return data;
+}
+
+// A small deterministic star field, on the unit celestial sphere.
+// Point diameters are CSS pixels, never angular texels in a sky image.
+// Every star is above the highest distant ridge in nightPixels().
+export function starField(count = 680) {
+  const positions = new Float32Array(count * 3);
+  const sizes = new Float32Array(count);
+  const brightness = new Float32Array(count);
+  const tints = new Float32Array(count * 3);
   let seed = 0x4ab19c23;
   const random = () => {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     return seed / 4294967296;
   };
-  const scale = width / 1024;
-  const count = Math.round(680 * Math.min(1, scale * scale));
-  for (let n = 0; n < count; n++) {
-    const x = random() * period;
-    // Uniform altitude distribution avoids clusters at the zenith.
-    const altitude = .08 + random() * .91;
-    const y = Math.acos(altitude) / Math.PI * (height - 1);
-    const bright = random();
-    const radius = Math.max(.65, (bright > .945 ? 2.2 : 1.15) * scale);
-    const strength = 42 + Math.pow(bright, 2) * 193;
-    const tint = random() < .18 ? [1, .84, .68] : [.83, .91, 1];
-    for (let iy = Math.max(1, Math.floor(y - radius)); iy <= Math.min(height - 2, Math.ceil(y + radius)); iy++) {
-      for (let ix = Math.floor(x - radius); ix <= Math.ceil(x + radius); ix++) {
-        const d = Math.hypot(ix - x, iy - y) / radius;
-        if (d >= 1) continue;
-        const wrapped = ((ix % period) + period) % period;
-        const i = (iy * width + wrapped) * 4;
-        const amount = strength * (1 - smooth(d));
-        for (let c = 0; c < 3; c++) data[i + c] = Math.min(255, data[i + c] + amount * tint[c]);
+  for (let i = 0; i < count; i++) {
+    const a = random() * Math.PI * 2;
+    const y = .085 + random() * .915;
+    const r = Math.sqrt(1 - y * y);
+    const b = random();
+    positions.set([r * Math.cos(a), y, r * Math.sin(a)], i * 3);
+    sizes[i] = 1.25 + .95 * Math.pow(b, 2);
+    brightness[i] = .32 + .65 * Math.pow(b, 1.5);
+    tints.set(random() < .18 ? [1, .84, .68] : [.83, .91, 1], i * 3);
+  }
+  return { positions, sizes, brightness, tints };
+}
+
+function createStars(THREE) {
+  const { positions, sizes, brightness, tints } = starField();
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute('starSize', new THREE.BufferAttribute(sizes, 1));
+  geometry.setAttribute('starBrightness', new THREE.BufferAttribute(brightness, 1));
+  geometry.setAttribute('starTint', new THREE.BufferAttribute(tints, 3));
+  const material = new THREE.ShaderMaterial({
+    uniforms: { pixelRatio: { value: 1 } },
+    // Rotate the celestial directions with the view, ignoring translation.
+    // Put them at the far depth plane, behind all opaque world geometry.
+    vertexShader: `
+      uniform float pixelRatio;
+      attribute float starSize;
+      attribute float starBrightness;
+      attribute vec3 starTint;
+      varying float vBrightness;
+      varying vec3 vTint;
+      void main() {
+        vec3 direction = mat3(viewMatrix) * position;
+        gl_Position = projectionMatrix * vec4(direction, 1.0);
+        gl_Position.z = gl_Position.w;
+        gl_PointSize = min(3.5, max(1.0, starSize * pixelRatio));
+        vBrightness = starBrightness;
+        vTint = starTint;
       }
-    }
-  }
-  // Keep the 360° seam exactly continuous, including stars at the seam.
-  for (let y = 0; y < height; y++) {
-    const i = y * width * 4;
-    data.copyWithin(i + period * 4, i, i + 4);
-  }
-  return data;
+    `,
+    fragmentShader: `
+      varying float vBrightness;
+      varying vec3 vTint;
+      void main() {
+        float r = length(gl_PointCoord - vec2(0.5));
+        float coverage = 1.0 - smoothstep(0.20, 0.5, r);
+        if (coverage <= 0.0) discard;
+        gl_FragColor = vec4(vTint, vBrightness * coverage);
+        #include <colorspace_fragment>
+      }
+    `,
+    transparent: true,
+    depthTest: true,
+    depthWrite: false,
+    toneMapped: false
+  });
+  const points = new THREE.Points(geometry, material);
+  points.name = 'EnvironmentStars';
+  points.frustumCulled = false;
+  points.renderOrder = -1000;
+  points.raycast = () => {};
+  points.onBeforeRender = renderer => {
+    material.uniforms.pixelRatio.value = Math.min(2, renderer.getPixelRatio());
+  };
+  return points;
 }
 
 // Original daylight landscapes. These are angular horizon illustrations,
@@ -283,6 +331,19 @@ export function init(ctx) {
   const note = ctx.$('environmentNote');
   let settings = normalizeEnvironment();
   let activeTexture = null;
+  let activeStars = null;
+
+  function syncStars(night) {
+    if (night && !activeStars) {
+      activeStars = createStars(THREE);
+      ctx.scene.add(activeStars);
+    } else if (!night && activeStars) {
+      ctx.scene.remove(activeStars);
+      activeStars.geometry.dispose();
+      activeStars.material.dispose();
+      activeStars = null;
+    }
+  }
 
   function sync() {
     const disabled = !ctx.sceneRecord;
@@ -330,6 +391,7 @@ export function init(ctx) {
     const same = activeTexture && next.mode === settings.mode &&
       (next.mode !== 'panorama' || next.panorama === settings.panorama);
     const texture = needsTexture ? (same ? activeTexture : await loadTexture(next)) : null;
+    syncStars(next.mode === 'night');
     const old = activeTexture;
     activeTexture = texture;
     settings = next;
