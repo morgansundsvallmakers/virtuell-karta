@@ -10,6 +10,7 @@ En grundprincip är att hålla **grundvärlden, föremålen och deras funktioner
 
 - **[Öppna Virtuell karta](https://morgansundsvallmakers.github.io/virtuell-karta/)**
 - **[Prova demovärlden direkt](https://morgansundsvallmakers.github.io/virtuell-karta/?demo)**
+- **[Alhambra – Nasridpalatsen (v1)](https://morgansundsvallmakers.github.io/virtuell-karta/?alhambra)**
 
 Ingen installation eller användarregistrering behövs. Använd en modern webbläsare med WebGL. Applikationen kan användas med tangentbord och mus eller med pekskärm.
 
@@ -148,7 +149,7 @@ Applikationen lagrar egna importmodeller och scener lokalt i webbläsarens Index
 
 Föremålsplaceringar sparas också automatiskt när en placering genomförs. Exportera ändå regelbundet scenen som säkerhetskopia, särskilt innan du rensar webbläsardata, uppdaterar grundvärlden eller byter dator.
 
-Demovärlden och den egna världen sparas separat. Ytterligare egna världar kan förvaras som exporterade scenfiler.
+Demovärldarna (Demo och Alhambra) och den egna världen sparas separat. Alhambra öppnas med knappen Alhambra eller direktlänken `?alhambra`. Ytterligare egna världar kan förvaras som exporterade scenfiler.
 
 ## Prestanda och diagnostik
 
@@ -193,3 +194,4 @@ Projektet utvecklas stegvis med målet att behålla generell användbarhet, enke
 Exempel på möjliga framtida tillämpningar är virtuella utbildningsövningar, uppgifter med interaktiva verktyg och simulerade mätinstrument. Den enkla strålningssimuleringen är ett första exempel; modellen är inte validerad för verkliga mätningar.
 
 Applikationen är fortfarande under utveckling. Den är inte avsedd att ersätta professionella mät-, säkerhets- eller utbildningssystem utan särskild validering.
+

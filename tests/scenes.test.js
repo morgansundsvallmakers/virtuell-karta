@@ -127,3 +127,29 @@ test('failed startup cannot save a partially restored private scene', async () =
     assert.deepEqual(f.writes, []);
   }
 });
+
+test('Alhambra has its own scene and leaves private and makerspace records alone', async () => {
+  const f = fixture();
+  f.ctx.models.set('demo-alhambra-v1', { id: 'demo-alhambra-v1' });
+  await f.start('alhambra&local');
+  assert.equal(f.ctx.sceneRecord.id, 'demo-alhambra');
+  assert.equal(f.ctx.sceneRecord.baseId, 'demo-alhambra-v1');
+  assert.deepEqual(f.reads, [['scenes', 'demo-alhambra']]);
+  assert.ok(f.writes.every(([, scene]) => scene.id === 'demo-alhambra'));
+  await f.ctx.demo();
+  assert.equal(f.ctx.sceneRecord.id, 'demo-makerspace');
+});
+test('first Alhambra visit fetches and caches the correct world', async (t) => {
+  const f = fixture();
+  f.ctx.modelMeta = ({ id, name }) => ({ id, name });
+  const fetchMock = t.mock.method(globalThis, 'fetch', async (url) => {
+    assert.equal(url, './worlds/alhambra-v1.gltf');
+    return { ok: true, arrayBuffer: async () => new ArrayBuffer(16) };
+  });
+  await f.start('alhambra');
+  assert.equal(fetchMock.mock.callCount(), 1);
+  assert.equal(f.loaded[0].byteLength, 16);
+  assert.equal(f.writes[0][0], 'models');
+  assert.equal(f.writes[0][1].id, 'demo-alhambra-v1');
+  assert.equal(f.ctx.sceneRecord.id, 'demo-alhambra');
+});

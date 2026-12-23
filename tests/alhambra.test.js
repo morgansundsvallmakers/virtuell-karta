@@ -1,0 +1,56 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { buildAlhambra } from '../worlds/build-alhambra.mjs';
+
+test('Alhambra asset is reproducible and has valid geometry references', () => {
+  const g = buildAlhambra();
+  assert.deepEqual(g, JSON.parse(readFileSync(new URL('../worlds/alhambra-v1.gltf', import.meta.url))));
+  const bytes = Buffer.from(g.buffers[0].uri.split(',')[1], 'base64');
+  assert.equal(bytes.length, g.buffers[0].byteLength);
+  for (const v of g.bufferViews) {
+    assert.equal(v.byteOffset % 4, 0);
+    assert.ok(v.byteOffset + v.byteLength <= bytes.length);
+  }
+  for (const a of g.accessors) {
+    assert.ok(a.count > 0 && a.bufferView < g.bufferViews.length);
+  }
+  for (const n of g.nodes.filter(n => n.mesh !== undefined)) {
+    assert.ok(g.meshes[n.mesh]);
+    assert.ok(n.scale.every(v => Number.isFinite(v) && v > 0));
+    assert.ok(n.translation.every(Number.isFinite));
+  }
+  assert.ok(g.nodes.some(n => n.extras?.kind === 'roof'));
+  assert.ok(g.nodes.some(n => n.extras?.spawn?.[1] === 1.7));
+});
+
+test('a conservative ground-level grid can connect all three courtyards', () => {
+  const g = buildAlhambra(), step = .35, radius = .28, width = 300, height = 240;
+  const scale = 30 / 265, point = (x,z) => [(x-65)*scale,(z-38)*scale];
+  const cell = (x,z) => Math.round(x/step)+Math.round(z/step)*width;
+  const floors = g.nodes.filter(n => n.scale && Math.abs(n.translation[1]+n.scale[1]/2)<.00001);
+  const solids = g.nodes.filter(n => n.scale && n.translation[1]+n.scale[1]/2 > .24 &&
+    n.translation[1]-n.scale[1]/2 < 1.7 &&
+    !g.meshes[n.mesh].name.startsWith('arch:'));
+  const inside = (n,x,z,pad=0) => Math.abs(x-n.translation[0]) < n.scale[0]/2+pad &&
+    Math.abs(z-n.translation[2]) < n.scale[2]/2+pad;
+  const grid = new Uint8Array(width*height);
+  for(let z=0;z<height;z++)for(let x=0;x<width;x++){
+    const a=x*step,b=z*step;
+    if(floors.some(n=>inside(n,a,b)) && !solids.some(n=>inside(n,a,b,radius)))grid[x+z*width]=1;
+  }
+  const spawn=g.nodes.find(n=>n.extras?.spawn).extras.spawn;
+  const start=cell(spawn[0],spawn[2]), queue=[start];
+  assert.equal(grid[start],1,'spawn must be walkable');
+  grid[start]=2;
+  for(let i=0;i<queue.length;i++){
+    const k=queue[i],x=k%width,z=Math.floor(k/width);
+    for(const [a,b] of [[x-1,z],[x+1,z],[x,z-1],[x,z+1]]){
+      if(a<0||b<0||a>=width||b>=height)continue;
+      const j=a+b*width;if(grid[j]===1){grid[j]=2;queue.push(j);}
+    }
+  }
+  for(const [x,z] of [[180,310],[300,440],[683,545]]){
+    assert.equal(grid[cell(...point(x,z))],2,'court at '+x+','+z+' must connect');
+  }
+});

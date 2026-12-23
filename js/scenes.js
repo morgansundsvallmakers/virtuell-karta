@@ -2,8 +2,20 @@ import { radiationProperties } from './radiation.js?v=radiation1';
 // scenes subsystem. Dependencies are supplied by main.js through ctx.
 export function init(ctx) {
   // The demo has its own persistent scene. Never change the private "latest" world.
-  const DEMO_SCENE = 'demo-makerspace',
-    DEMO_ASSET = 'demo-makerspace-v5';
+  const MAKERSPACE = {
+    sceneId: 'demo-makerspace',
+    assetId: 'demo-makerspace-v5',
+    name: 'Demo',
+    url: './worlds/makerspace-v5.gltf',
+    status: 'Demo v5 – din lokala demoscen. Egna världar påverkas inte.'
+  };
+  const ALHAMBRA = {
+    sceneId: 'demo-alhambra',
+    assetId: 'demo-alhambra-v1',
+    name: 'Alhambra – Nasridpalatsen',
+    url: './worlds/alhambra-v1.gltf',
+    status: 'Alhambra v1 – förenklad, inofficiell rekonstruktion. Egna världar påverkas inte.'
+  };
   async function latest({ optional = false } = {}) {
     if (optional && ctx.world) return;
     await ctx.libraryReady;
@@ -24,39 +36,50 @@ export function init(ctx) {
     ctx.status('Egen värld inläst.');
   }
   function startScene(params) {
+    if (params.has('alhambra')) return ctx.guard(alhambra);
     if (params.has('demo')) return ctx.guard(demo);
     if (params.has('local')) return ctx.guard(latest);
     return ctx.guard(() => latest({ optional: true }));
   }
-  async function demo() {
+  const demo = () => loadDemo(MAKERSPACE);
+  const alhambra = () => loadDemo(ALHAMBRA);
+  async function loadDemo(config) {
     await ctx.libraryReady;
-    let base = ctx.models.get(DEMO_ASSET);
+    let base = ctx.models.get(config.assetId);
     if (!base) {
-      const res = await fetch('./worlds/makerspace-v5.gltf');
+      const res = await fetch(config.url);
       if (!res.ok) throw Error('Demovärlden kunde inte hämtas (' + res.status + ').');
       const data = await res.arrayBuffer();
-      base = { id: DEMO_ASSET, name: 'Demo', kind: 'world', data };
+      base = { id: config.assetId, name: config.name, kind: 'world', data };
       // Validate through the existing world loader before saving.
       await ctx.load(data);
       await ctx.putRecord('models', base);
       ctx.models.set(base.id, ctx.modelMeta(base));
     } else await ctx.load(await ctx.modelData(base.id));
     ctx.clearObjects();
-    ctx.sceneRecord = (await ctx.getRecord('scenes', DEMO_SCENE)) || {
-      id: DEMO_SCENE,
-      name: 'Demo',
+    ctx.sceneRecord = null;
+    const saved = (await ctx.getRecord('scenes', config.sceneId)) || {
+      id: config.sceneId,
+      name: config.name,
       baseId: base.id,
       objects: []
     };
-    ctx.sceneRecord.name = 'Demo';
-    ctx.sceneRecord.baseId = base.id;
-    for (const rec of ctx.sceneRecord.objects || []) await ctx.makeInstance(rec);
+    saved.name = config.name;
+    saved.baseId = base.id;
+    try {
+      for (const rec of saved.objects || []) await ctx.makeInstance(rec);
+    } catch (e) {
+      ctx.clearObjects();
+      throw e;
+    }
+    ctx.sceneRecord = saved;
     await persist();
     ctx.refreshModels();
-    ctx.status('Demo v5 – din lokala demoscen. Egna världar påverkas inte.');
+    ctx.status(config.status);
   }
   ctx.$('local').onclick = () => ctx.guard(latest);
   ctx.$('demo').onclick = () => ctx.guard(demo);
+  ctx.$('alhambra').onclick = () => ctx.guard(alhambra);
   ctx.$('file').onchange = () =>
     ctx.guard(async () => {
       const f = ctx.$('file').files[0];
@@ -237,5 +260,6 @@ export function init(ctx) {
       ctx.status('Scen importerad och sparad.');
     });
 
-  Object.assign(ctx, { latest, demo, startScene, persist, replaceBase, restoreScene });
+  Object.assign(ctx, { latest, demo, alhambra, startScene, persist, replaceBase, restoreScene });
 }
+
