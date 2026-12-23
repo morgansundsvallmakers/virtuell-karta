@@ -1,3 +1,4 @@
+import { normalizeLight, instanceLightState } from './local-lights.js?v=local-lights1';
 import { normalizeLighting } from './lighting.js?v=shadowcache1';
 import { normalizeEnvironment } from './environment.js?v=lighting1';
 import { radiationProperties } from './radiation.js?v=radiation1';
@@ -109,12 +110,13 @@ export function init(ctx) {
   function snapshot() {
     return {
       ...ctx.sceneRecord,
-      objects: [...ctx.placed.values()].map(({ id, modelId, position, rotation, variant }) => ({
+      objects: [...ctx.placed.values()].map(({ id, modelId, position, rotation, variant, lightOn }) => ({
         id,
         modelId,
         position: [...position],
         rotation,
-        variant: variant || 0
+        variant: variant || 0,
+        ...(typeof lightOn === "boolean" ? { lightOn } : {})
       }))
     };
   }
@@ -221,6 +223,7 @@ export function init(ctx) {
         const data = Uint8Array.from(atob(m.data), (c) => c.charCodeAt(0)).buffer;
         const validated = await new ctx.GLTFLoader().parseAsync(data.slice(0), '');
         ctx.disposeGraph(validated.scene);
+        const light = m.kind === "object" ? normalizeLight(m.light) : null;
         incoming.set(m.id, {
           id: ctx.uid(),
           name: m.name,
@@ -229,7 +232,8 @@ export function init(ctx) {
           portable: typeof m.portable === 'boolean' ? m.portable : undefined,
           placementType: ctx.placementType(m),
           hiddenInteraction: m.hiddenInteraction === true,
-          ...radiationProperties(m)
+          ...radiationProperties(m),
+          ...(light ? { light } : {})
         });
       }
       const base = incoming.get(p.scene.baseId);
@@ -244,12 +248,14 @@ export function init(ctx) {
           !Number.isFinite(o.rotation)
         )
           throw Error('Ogiltig föremålsplacering.');
+        const lightOn = instanceLightState(m, o.lightOn);
         return {
           id: ctx.uid(),
           modelId: m.id,
           position: o.position,
           rotation: o.rotation,
-          variant: Number.isInteger(o.variant) && o.variant >= 0 ? o.variant : 0
+          variant: Number.isInteger(o.variant) && o.variant >= 0 ? o.variant : 0,
+          ...(typeof lightOn === "boolean" ? { lightOn } : {})
         };
       });
       await ctx.load(base.data);

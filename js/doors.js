@@ -1,3 +1,4 @@
+import { objectActionTarget, activateObject } from './object-actions.js?v=local-lights1';
 // doors subsystem. Dependencies are supplied by main.js through ctx.
 export function init(ctx) {
   // Moving doors own independent collision trees, rebuilt only when their pose changes.
@@ -49,8 +50,8 @@ export function init(ctx) {
         }
         return true;
       });
-    const item = hits[0]?.distance <= 2.5 ? ctx.variantTarget(hits[0]) : null;
-    if (item) return { item, node: item.node };
+    const target = hits[0]?.distance <= 2.5 ? objectActionTarget(ctx, hits[0]) : null;
+    if (target) return target;
     let selected = null;
     for (const hit of hits) {
       let o = hit.object;
@@ -101,7 +102,7 @@ export function init(ctx) {
     const target = useTarget();
     if (!target) return;
     if (target.item) {
-      ctx.toggleVariant(target.item);
+      activateObject(ctx, target);
       return;
     }
     const selected = target.door;

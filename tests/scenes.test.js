@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { init } from '../js/scenes.js';
+import { normalizeLight } from '../js/local-lights.js';
 
 function fixture({ data = new ArrayBuffer(8), errorAt, save = true } = {}) {
   const elements = new Map(),
@@ -196,9 +197,12 @@ test('export contains environment, embedded image and lighting, import restores 
   f.saved.environment = environment;
   const lighting = {mode:"auto",shadows:true,quality:2048,azimuth:180,elevation:35};
   f.saved.lighting = lighting;
+  const light=normalizeLight({type:'spot',defaultOn:true,position:[0,1,0]});
+  f.saved.objects[0].lightOn=false;
   await f.start();
   for (const [id,kind] of [['private','world'],['one','object'],['two','object']])
     f.ctx.models.set(id,{id,name:id,kind});
+  f.ctx.models.get('one').light=light;
   f.ctx.modelData = async () => new Uint8Array([1,2,3]).buffer;
   let exported;
   t.mock.method(URL,'createObjectURL',(blob)=>{exported=blob;return 'blob:test';});
@@ -211,6 +215,9 @@ test('export contains environment, embedded image and lighting, import restores 
   const payload=JSON.parse(await exported.text());
   assert.deepEqual(payload.scene.environment,environment);
   assert.deepEqual(payload.scene.lighting,lighting);
+  assert.equal(payload.scene.objects[0].lightOn,false);
+  assert.equal('lightOn' in payload.scene.objects[1],false);
+  assert.deepEqual(payload.models.find(m=>m.id==='one').light,light);
   assert.equal(payload.version,1);
   f.ctx.uid=()=>Math.random().toString(36);
   f.ctx.placementType=()=> 'horizontal';
@@ -222,6 +229,10 @@ test('export contains environment, embedded image and lighting, import restores 
   await f.ctx.$('sceneFile').onchange();
   assert.deepEqual(f.ctx.sceneRecord.environment,environment);
   assert.deepEqual(f.ctx.sceneRecord.lighting,lighting);
+  const [lamp,plain]=f.ctx.sceneRecord.objects;
+  assert.equal(lamp.lightOn,false);
+  assert.equal('lightOn' in plain,false);
+  assert.deepEqual(f.ctx.models.get(lamp.modelId).light,light);
   assert.deepEqual(f.environments.at(-1),environment);
   assert.deepEqual(f.writes.filter(([store])=>store==='scenes').at(-1)[1].environment,environment);
 });

@@ -62,6 +62,7 @@ export function init(ctx) {
       try {
         await ctx.setModelProperties(id, properties);
         Object.assign(model, properties);
+        ctx.syncLocalLightsForModel?.(id);
         ctx.syncPortable();
         dialog.close();
         ctx.status('Modellegenskaper sparade.');
