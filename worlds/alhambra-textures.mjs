@@ -53,7 +53,7 @@ function foliage(n) {
   }
   return b;
 }
-export function generateAlhambraTextures() {
+export function generateAlhambraTextures({version=4}={}) {
   const defs=[];
   const add=(name,period,n,pixels)=>defs.push({name,period,png:png(n,n,pixels)});
   const n=128;
@@ -88,13 +88,49 @@ export function generateAlhambraTextures() {
     const u=x/n*tau,v=y/n*tau;
     return color([185,160,130],Math.sin(u*2+v)*2.5+Math.cos(v*3-u)*3+(noise(x,y,7)-.5)*7);
   }));
-  add('ornament',[.70,.70],n,point(n,(x,y)=>{
+  if(version<5)add('ornament',[.70,.70],n,point(n,(x,y)=>{
     const u=(x%64-32)/32,v=(y%64-32)/32,r=Math.hypot(u,v),a=Math.atan2(v,u);
     const rosette=.46+.20*Math.cos(a*8), diamond=Math.abs(u)+Math.abs(v);
     const line=Math.abs(r-rosette)<.05||Math.abs(diamond-1.04)<.035||Math.abs(r-.24)<.04;
     const d=line?-24:Math.abs(r-rosette)<.095?11:0;
     return color([202,180,146],d+(noise(x,y,6)-.5)*4);
   }));
+  if(version>=5){
+    // Woven polygons/rosettes, with a matching tangent-space normal map.
+    // The grooves and fillets belong to the same periodic analytical height field.
+    const N=256, bump=(x,y)=>{
+      const u=wrap(x+64,128)/64-1,v=wrap(y+64,128)/64-1;
+      const r=Math.hypot(u,v),a=Math.atan2(v,u),d=Math.abs(u)+Math.abs(v);
+      const star=.42+.17*Math.cos(8*a);
+      const ridge=(dist,w)=>Math.exp(-((dist/w)**2));
+      const lattice=ridge(d-.98,.035)+ridge(d-1.11,.032);
+      const rosette=ridge(r-star,.032)+.7*ridge(r-.23,.035);
+      const inner=.65*ridge(r-.105,.028);
+      const interlace=.55*ridge(Math.abs(u-v)-.12,.025)*Math.exp(-((r/.73)**6))
+        +.55*ridge(Math.abs(u+v)-.12,.025)*Math.exp(-((r/.73)**6));
+      const U=wrap(x,128)/64-1,V=wrap(y,128)/64-1,R=Math.hypot(U,V),A=Math.atan2(V,U);
+      const secondary=.57*ridge(R-(.25+.075*Math.cos(8*A)),.028)+.43*ridge(R-.105,.027);
+      const petals=.36*ridge(Math.abs(R-.43)-.05*Math.cos(4*A),.022);
+      return Math.min(1,.7*lattice+.8*rosette+inner+interlace+secondary+petals);
+    };
+    add('ornament',[.72,.72],N,point(N,(x,y)=>{
+      const h=bump(x,y);
+      return color([190,168,132],h*30+(noise(x,y,6)-.5)*3);
+    }));
+    const normal=point(N,(x,y)=>{
+      const dx=(bump(x+1,y)-bump(x-1,y))*1.85;
+      const dy=(bump(x,y+1)-bump(x,y-1))*1.85;
+      const len=Math.hypot(dx,dy,1);
+      return [127.5-127.5*dx/len,127.5-127.5*dy/len,127.5+127.5/len];
+    });
+    defs.push({name:'ornament',kind:'normal',period:[.72,.72],png:png(N,N,normal)});
+    add('rammedEarth',[3.4,3.4],128,point(128,(x,y)=>{
+      const u=x/128*tau,v=y/128*tau;
+      const strata=4*Math.sin(v*4+Math.sin(u*2)*.5);
+      const mottling=7*Math.sin(u*2+v*3)*Math.cos(v-u)+3*Math.sin(u*7-v*4);
+      return color([163,124,91],strata+mottling+(noise(x,y,15)-.5)*13);
+    }));
+  }
   add('terracotta',[.8,.8],n,point(n,(x,y)=>{
     const row=Math.floor(y/32),u=wrap(x+(row%2)*16,32);
     const shading=8*Math.sin(u/32*Math.PI);

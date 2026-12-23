@@ -5,10 +5,11 @@ import { buildAlhambra } from '../worlds/build-alhambra.mjs';
 
 test('Alhambra asset is reproducible and has valid geometry references', () => {
   const g = buildAlhambra();
-  assert.deepEqual(g, JSON.parse(readFileSync(new URL('../worlds/alhambra-v4.gltf', import.meta.url))));
+  assert.deepEqual(g, JSON.parse(readFileSync(new URL('../worlds/alhambra-v5.gltf', import.meta.url))));
   assert.deepEqual(buildAlhambra({version:1}), JSON.parse(readFileSync(new URL('../worlds/alhambra-v1.gltf', import.meta.url))));
   assert.deepEqual(buildAlhambra({version:2}), JSON.parse(readFileSync(new URL('../worlds/alhambra-v2.gltf', import.meta.url))));
   assert.deepEqual(buildAlhambra({version:3}), JSON.parse(readFileSync(new URL('../worlds/alhambra-v3.gltf', import.meta.url))));
+  assert.deepEqual(buildAlhambra({version:4}), JSON.parse(readFileSync(new URL('../worlds/alhambra-v4.gltf', import.meta.url))));
   const bytes = Buffer.from(g.buffers[0].uri.split(',')[1], 'base64');
   assert.equal(bytes.length, g.buffers[0].byteLength);
   for (const v of g.bufferViews) {
@@ -58,7 +59,7 @@ test('a conservative ground-level grid connects all three courtyards and all fou
   }
 });
 
-test('v4 embeds PNG textures with UVs on every textured primitive, and the tower is closed', () => {
+test('v5 embeds PNG textures with UVs on every textured primitive, and the tower is closed', () => {
   const g=buildAlhambra();
   assert.ok(g.images.length >= 8);
   for (const image of g.images) {
@@ -86,7 +87,7 @@ test('v4 embeds PNG textures with UVs on every textured primitive, and the tower
   }
 });
 
-test('v4 model dimensions and exterior architectural elements', () => {
+test('v5 retains v4 model dimensions and exterior architectural elements', () => {
   const g=buildAlhambra();
   const pool=g.nodes.find(n=>n.name==='Myrtendamm');
   assert.ok(Math.abs(pool.scale[0]-7.15)<.0001);
@@ -96,4 +97,28 @@ test('v4 model dimensions and exterior architectural elements', () => {
   assert.ok(g.nodes.filter(n=>n.name==='Dörrvalv').length>=12);
   assert.ok(g.nodes.some(n=>n.mesh!==undefined&&g.meshes[n.mesh].name==='pyramid:terracotta'&&n.extras?.kind==='roof'));
   assert.ok(g.nodes.filter(n=>n.name==='Bågformat mörkt fönsterfält').length>40);
+});
+
+test('v5 uses matching normal texture and reusable architectural relief meshes', () => {
+  const g=buildAlhambra();
+  const mat=g.materials.find(m=>m.name==='ornament');
+  assert.ok(mat.normalTexture && mat.pbrMetallicRoughness.baseColorTexture);
+  const normalImage=g.images[g.textures[mat.normalTexture.index].source];
+  assert.equal(normalImage.name,'ornament-normal');
+  const bytes=Buffer.from(normalImage.uri.split(',')[1],'base64');
+  assert.equal(bytes.readUInt32BE(16),256);
+  assert.equal(bytes.readUInt32BE(20),256);
+  for(const name of ['capital:cream','columnBase:marble','archTrim:cream']){
+    const meshIds=g.meshes.map((m,i)=>m.name===name?i:-1).filter(i=>i>=0);
+    assert.ok(meshIds.length>0);
+    assert.ok(g.nodes.filter(n=>meshIds.includes(n.mesh)).length>12);
+  }
+  assert.ok(g.materials.find(m=>m.name==='rammedEarth').pbrMetallicRoughness.baseColorTexture);
+  const prev=buildAlhambra({version:4});
+  for(const name of ['Myrtendamm','Mark runt palatset','Startposition']){
+    const a=prev.nodes.find(n=>n.name===name),b=g.nodes.find(n=>n.name===name);
+    assert.deepEqual(a.translation,b.translation);
+    assert.deepEqual(a.scale,b.scale);
+    assert.deepEqual(a.extras,b.extras);
+  }
 });
