@@ -5,9 +5,10 @@ import { buildAlhambra } from '../worlds/build-alhambra.mjs';
 
 test('Alhambra asset is reproducible and has valid geometry references', () => {
   const g = buildAlhambra();
-  assert.deepEqual(g, JSON.parse(readFileSync(new URL('../worlds/alhambra-v3.gltf', import.meta.url))));
+  assert.deepEqual(g, JSON.parse(readFileSync(new URL('../worlds/alhambra-v4.gltf', import.meta.url))));
   assert.deepEqual(buildAlhambra({version:1}), JSON.parse(readFileSync(new URL('../worlds/alhambra-v1.gltf', import.meta.url))));
   assert.deepEqual(buildAlhambra({version:2}), JSON.parse(readFileSync(new URL('../worlds/alhambra-v2.gltf', import.meta.url))));
+  assert.deepEqual(buildAlhambra({version:3}), JSON.parse(readFileSync(new URL('../worlds/alhambra-v3.gltf', import.meta.url))));
   const bytes = Buffer.from(g.buffers[0].uri.split(',')[1], 'base64');
   assert.equal(bytes.length, g.buffers[0].byteLength);
   for (const v of g.bufferViews) {
@@ -57,7 +58,7 @@ test('a conservative ground-level grid connects all three courtyards and all fou
   }
 });
 
-test('v3 embeds PNG textures with UVs on every textured primitive, and the tower is closed', () => {
+test('v4 embeds PNG textures with UVs on every textured primitive, and the tower is closed', () => {
   const g=buildAlhambra();
   assert.ok(g.images.length >= 8);
   for (const image of g.images) {
@@ -72,10 +73,10 @@ test('v3 embeds PNG textures with UVs on every textured primitive, and the tower
     assert.ok(p.attributes.TEXCOORD_0 !== undefined, mesh.name);
     assert.equal(g.accessors[p.attributes.TEXCOORD_0].count,g.accessors[p.attributes.POSITION].count);
   }
-  const scale=30/265, x=(379-65)*scale,z=(165-38)*scale;
+  const scale=30/265, x=(382-65)*scale,z=(189-38)*scale;
   const front=g.nodes.find(n=>n.name==='Överstycke' &&
     Math.abs(n.translation[0]-x)<.35 && Math.abs(n.translation[2]-z)<.001 &&
-    Math.abs(n.translation[1]+n.scale[1]/2-12)<.0001);
+    Math.abs(n.translation[1]+n.scale[1]/2-21.3)<.0001);
   assert.ok(front,'central tower wall reaches roof height');
   // No full-height underlying wall with the same horizontal bounds as a tile segment.
   for(const n of g.nodes.filter(n=>n.name==='Kakelband')){
@@ -83,4 +84,16 @@ test('v3 embeds PNG textures with UVs on every textured primitive, and the tower
       o.translation[2]===n.translation[2] && o.scale[0]===n.scale[0] && o.scale[2]===n.scale[2] &&
       o.translation[1]-o.scale[1]/2 < 1));
   }
+});
+
+test('v4 model dimensions and exterior architectural elements', () => {
+  const g=buildAlhambra();
+  const pool=g.nodes.find(n=>n.name==='Myrtendamm');
+  assert.ok(Math.abs(pool.scale[0]-7.15)<.0001);
+  assert.ok(Math.abs(pool.scale[2]-34.7)<.0001);
+  assert.ok(Math.abs(Math.max(...g.nodes.filter(n=>n.name==='Tornets tinnar').map(n=>n.translation[1]+n.scale[1]/2))-22.6)<.0001);
+  assert.equal(g.nodes.filter(n=>n.name==='Sidotorn').length,2);
+  assert.ok(g.nodes.filter(n=>n.name==='Dörrvalv').length>=12);
+  assert.ok(g.nodes.some(n=>n.mesh!==undefined&&g.meshes[n.mesh].name==='pyramid:terracotta'&&n.extras?.kind==='roof'));
+  assert.ok(g.nodes.filter(n=>n.name==='Bågformat mörkt fönsterfält').length>40);
 });
