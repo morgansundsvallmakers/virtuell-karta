@@ -57,6 +57,7 @@ export function init(ctx) {
       const m = maps.get(o);
       if (m) o.material = m.choices.get(item.variant) || m.base;
     });
+    if (item.node.parent === ctx.objectRoot) ctx.markShadowRoot?.(item.node);
   }
   function actionLabel(item) {
     const labels = item.node.userData.variantActions;

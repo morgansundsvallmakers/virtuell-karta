@@ -8,7 +8,8 @@ importkartan i `index.html`. Ingen byggprocess behövs för GitHub Pages.
 | Modul | Ansvar |
 | --- | --- |
 | `main.js` | Skapar det gemensamma kontextobjektet `ctx`, initierar moduler i ordning och kör renderingsslingan. |
-| `renderer.js` | Scen, kamera, ljus, renderer och översiktskontroller. |
+| `renderer.js` | Scen, kamera, grundljus, renderer och översiktskontroller. |
+| `lighting.js` | Scenens dags-/nattljus, ljusriktning och valbar riktad skuggkarta. |
 | `environment.js` | Scenens bakgrund: procedurhimmel, nattlandskap och dagslandskap, lokal 360°-bild, rotation och texturresurser. |
 | `world.js` | Läser in GLB-grundvärlden, startposition, tak och statisk kollision. |
 | `player.js` | Spelarens kapsel, gång, hopp, hukning, liggande, lutning och kamera. |
@@ -53,7 +54,9 @@ rör rendering eller interaktion ska normalt inte kräva ändringar av sparade
 scener. Nya spelmekaniska system bör få egna moduler i stället för att växa
 in i `interaction.js`.
 
-Scenposten har ett valfritt fält `environment` (mode, rotation och eventuellt en inbäddad JPEG-data-URL). Äldre scener får grå bakgrund. JSON-versionen och IndexedDB-schemat är oförändrade. `scenes.js` återställer miljöinställningen vid scenbyte; modulen hanterar `scene.background`, dess rotation och nattens separata stjärnpunkter. Stjärnorna ritas vid bortre djupplanet med begränsad skärmstorlek, och tas bort och frigörs vid miljöbyte. Miljön ändrar inte ljus, grundvärld eller kollision. Bildimporten validerar bildformat, proportioner och storlek och kräver ingen extern bildtjänst.
+Scenposten har ett valfritt fält `environment` (mode, rotation och eventuellt en inbäddad JPEG-data-URL). Äldre scener får grå bakgrund. JSON-versionen och IndexedDB-schemat är oförändrade. `scenes.js` återställer miljöinställningen vid scenbyte; modulen hanterar `scene.background`, dess rotation och nattens separata stjärnpunkter. Stjärnorna ritas vid bortre djupplanet med begränsad skärmstorlek, och tas bort och frigörs vid miljöbyte. Bakgrundsmodulen ändrar inte grundvärld eller kollision. Den meddelar belysningsmodulen om aktuell bakgrund. Bildimporten validerar bildformat, proportioner och storlek och kräver ingen extern bildtjänst.
+
+Scenposten kan dessutom ha ett valfritt `lighting`-fält (mode, shadows, quality, azimuth, elevation). Äldre scener behåller originalbelysningen och har inga skuggor. `lighting.js` synkroniserar renderer, ljuskällor och en ortografisk skuggkamera anpassad till grundvärldens begränsningslåda. Värld och föremål markerar sina solida meshobjekt för skuggor när de skapas eller uppdateras; genomskinliga material utesluts som skuggkastare. Skuggkartans GPU-resurs frigörs när skuggorna stängs av eller kvalitetsnivån ändras. Inga skuggdata bäddas in i JSON.
 
 Vid sidstart anropas `startScene` efter modulinitieringen, via samma `guard` som manuella scenåtgärder. Direktlänken till demo har företräde. Vanlig start utan egen sparad värld är inte ett fel. Misslyckad återställning av föremål lämnar ingen aktiv, ofullständig scen som kan sparas över den tidigare.
 

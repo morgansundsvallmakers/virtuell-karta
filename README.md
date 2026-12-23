@@ -22,6 +22,7 @@ I demovärlden kan du prova styrningen och byggfunktionerna utan att ändra din 
 - Gå omkring i förstapersonsperspektiv med gravitation och kollisionshantering.
 - Spring, hoppa, huka dig, lägg dig ned, luta dig åt sidan och titta närmare på föremål.
 - Växla mellan förstapersonsvy och översiktsvy.
+- Välj belysning och valbara skuggor med tre kvalitetsnivåer per scen.
 - Välj grå bakgrund, sommarhimmel, nattlandskap, medelhavslandskap, svenskt sommarlandskap eller eget 360°-panorama per scen.
 - Placera, rotera, kopiera och ta bort föremål.
 - Placera föremål på horisontella ytor, väggar och tak.
@@ -75,7 +76,13 @@ Menyn är uppdelad i fällbara grupper: **Värld och scen**, **Vy**, **Miljö**,
 
 Öppna en värld och välj **Verktyg → Miljö**. Grå bakgrund är standard även för äldre scener. Välj **Sommarhimmel** för en inbyggd, procedurgenererad himmel med moln, **Nattlandskap** för stjärnhimmel och avlägsna bergssilhuetter och små stjärnor som behåller sin skärmstorlek, **Medelhavslandskap** för berg och kullar i varma färger, **Svenskt sommarlandskap** för grönskande skog och ängar, eller **Importera 360°-bild** för ett eget panorama med himmel och landskap runt världen. Importen stöder equirektangulära JPG-, PNG- och WebP-bilder med proportionerna 2:1, upp till 24 MB. Bilden skalas vid behov ned till 4096 × 2048 pixlar och lagras som JPEG. Med reglaget kan landskapen och det egna panoramat roteras runt vertikalaxeln.
 
-De inbyggda miljöerna genereras vid behov i 1024 × 512 pixlar (2 MiB rå RGBA-textur vardera). Endast den valda bakgrundens textur behålls; renderaren kan skapa ytterligare grafikresurser. Inställningen sparas lokalt **per scen**, även för demovärldarna. Panoramat ingår i scenens JSON-export, också när det tillfälligt är dolt. Välj **Ta bort panorama** för att rensa bilddata. Ingen bild laddas upp till en server. Bakgrunden är visuell och ligger på skenbart oändligt avstånd: den skapar varken mark, kollisioner, ljus eller skuggor.
+De inbyggda miljöerna genereras vid behov i 1024 × 512 pixlar (2 MiB rå RGBA-textur vardera). Endast den valda bakgrundens textur behålls; renderaren kan skapa ytterligare grafikresurser. Inställningen sparas lokalt **per scen**, även för demovärldarna. Panoramat ingår i scenens JSON-export, också när det tillfälligt är dolt. Välj **Ta bort panorama** för att rensa bilddata. Ingen bild laddas upp till en server. Bakgrunden är visuell och ligger på skenbart oändligt avstånd: den skapar varken mark eller kollisioner.
+
+### Belysning och skuggor
+
+Under **Miljö → Belysning** finns **Ursprunglig** (samma belysning som tidigare), **Anpassa till miljön**, **Dagsljus** och **Nattljus**. Automatläget använder nattljus med nattlandskap och dagsljus annars. I de nya lägena kan ljuskällans riktning och höjd ändras. Reglaget för ljusstyrka under Vy fungerar fortfarande.
+
+Skuggor aktiveras separat och är avstängda som standard. Låg, normal och hög kvalitet använder en riktad skuggkarta på 512, 1024 respektive 2048 pixlar per sida. Skuggkameran anpassas till grundvärlden, och fasta delar, placerade föremål och öppningsbara dörrar kan ge skuggor. En stor grundvärld ger grövre skuggdetaljer, och skuggor kan ge lägre bildfrekvens. Jämför därför med/utan skuggor och välj lägre kvalitet vid behov. Alla ljuslägen och skugginställningar (utom det befintliga ljusstyrkereglaget) sparas i scenen och följer med vid JSON-export.
 
 ## Byggläge och besöksläge
 

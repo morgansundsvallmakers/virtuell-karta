@@ -225,6 +225,8 @@ button {
   display: none !important;
 }
 #environmentMode,
+#lightingMode,
+#lightingQuality,
 #objectsPanel select,
 #objectsPanel input[type='text'] {
   max-width: 100%;
@@ -333,7 +335,8 @@ button {
 }
 
 
-#environmentNote {
+#environmentNote,
+#lightingNote {
   font-size: 12px;
   overflow-wrap: anywhere;
 }

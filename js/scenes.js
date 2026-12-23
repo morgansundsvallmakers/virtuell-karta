@@ -1,4 +1,5 @@
-import { normalizeEnvironment } from './environment.js?v=environment4';
+import { normalizeLighting } from './lighting.js?v=lighting1';
+import { normalizeEnvironment } from './environment.js?v=lighting1';
 import { radiationProperties } from './radiation.js?v=radiation1';
 // scenes subsystem. Dependencies are supplied by main.js through ctx.
 export function init(ctx) {
@@ -207,6 +208,7 @@ export function init(ctx) {
       )
         throw Error('Okänt scenformat.');
       const environment = normalizeEnvironment(p.scene.environment);
+      const lighting = normalizeLighting(p.scene.lighting);
       const incoming = new Map();
       for (const m of p.models) {
         if (
@@ -260,7 +262,8 @@ export function init(ctx) {
         id: 'current',
         name: String(p.scene.name || 'Importerad scen'),
         baseId: base.id,
-        environment
+        environment,
+        lighting
       };
       await ctx.restoreEnvironment();
       for (const rec of recs) await ctx.makeInstance(rec);

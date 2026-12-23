@@ -398,6 +398,7 @@ export function init(ctx) {
     ctx.scene.background = texture || new THREE.Color(0xa6b1bc);
     ctx.scene.backgroundRotation.set(0, rotatable(next.mode) ? next.rotation * Math.PI / 180 : 0, 0);
     if (old && old !== texture) old.dispose();
+    ctx.setLightingBackground?.(next.mode);
     sync();
     return next;
   }
@@ -412,6 +413,7 @@ export function init(ctx) {
       if (ctx.sceneRecord) ctx.sceneRecord.environment = settings;
       note.textContent = 'Sparad bakgrund kunde inte läsas. Grå bakgrund används.';
     }
+    ctx.restoreLighting?.();
   }
 
   async function update(makeNext) {

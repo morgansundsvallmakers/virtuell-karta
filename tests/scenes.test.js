@@ -190,10 +190,12 @@ test('environment settings belong to each scene and switch with it', async () =>
   assert.deepEqual(f.environments.at(-1), f.saved.environment);
 });
 
-test('export contains environment and embedded image, import restores it', async (t) => {
+test('export contains environment, embedded image and lighting, import restores them', async (t) => {
   const f = fixture();
   const environment = {mode:'panorama', rotation:123, panorama:'data:image/jpeg;base64,AAAA'};
   f.saved.environment = environment;
+  const lighting = {mode:"auto",shadows:true,quality:2048,azimuth:180,elevation:35};
+  f.saved.lighting = lighting;
   await f.start();
   for (const [id,kind] of [['private','world'],['one','object'],['two','object']])
     f.ctx.models.set(id,{id,name:id,kind});
@@ -208,6 +210,7 @@ test('export contains environment and embedded image, import restores it', async
   await f.ctx.$('exportScene').onclick();
   const payload=JSON.parse(await exported.text());
   assert.deepEqual(payload.scene.environment,environment);
+  assert.deepEqual(payload.scene.lighting,lighting);
   assert.equal(payload.version,1);
   f.ctx.uid=()=>Math.random().toString(36);
   f.ctx.placementType=()=> 'horizontal';
@@ -218,6 +221,7 @@ test('export contains environment and embedded image, import restores it', async
   f.ctx.$('sceneFile').files=[{text:async()=>JSON.stringify(payload)}];
   await f.ctx.$('sceneFile').onchange();
   assert.deepEqual(f.ctx.sceneRecord.environment,environment);
+  assert.deepEqual(f.ctx.sceneRecord.lighting,lighting);
   assert.deepEqual(f.environments.at(-1),environment);
   assert.deepEqual(f.writes.filter(([store])=>store==='scenes').at(-1)[1].environment,environment);
 });

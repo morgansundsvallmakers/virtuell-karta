@@ -15,12 +15,6 @@ export function init(ctx) {
   const fill = new ctx.THREE.PointLight(0xfff4e3, 3, 12, 1);
   camera.add(fill);
   scene.add(camera);
-  ctx.$('brightness').oninput = () => {
-    const v = Number(ctx.$('brightness').value);
-    ambient.intensity = v;
-    hemi.intensity = v;
-    fill.intensity = 2 * v;
-  };
   const renderer = new ctx.THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.setSize(innerWidth, innerHeight);
@@ -30,5 +24,6 @@ export function init(ctx) {
   orbit.enabled = false;
   orbit.enableDamping = true;
 
-  Object.assign(ctx, { scene, camera, renderer, canvas, orbit });
+  Object.assign(ctx, { scene, camera, renderer, canvas, orbit, lights: { ambient, hemi, sun, fill } });
 }
+

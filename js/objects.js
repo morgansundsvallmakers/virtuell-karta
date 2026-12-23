@@ -23,6 +23,7 @@ export function init(ctx) {
   function refreshObject(item) {
     item.node.position.fromArray(item.position);
     item.node.rotation.y = item.rotation || 0;
+    ctx.markShadowRoot?.(item.node);
     item.node.updateWorldMatrix(true, true);
     item.oct = new ctx.Octree().fromGraphNode(item.node);
   }

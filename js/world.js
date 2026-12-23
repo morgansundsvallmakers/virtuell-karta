@@ -65,6 +65,7 @@ export function init(ctx) {
     g.traverse((o) => {
       if (o.userData.kind === 'roof' || o.name === 'roof') ctx.roofs.push(o);
     });
+    ctx.markShadowRoot?.(g);
     ctx.scene.add(g);
     ctx.walk();
     ctx.$('doorAction').style.display = ctx.doors.length ? '' : 'none';
@@ -79,3 +80,4 @@ export function init(ctx) {
 
   Object.assign(ctx, { load });
 }
+
