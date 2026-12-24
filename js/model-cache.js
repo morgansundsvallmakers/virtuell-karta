@@ -1,3 +1,4 @@
+import { normalizeLight } from './local-lights.js?v=local-lights3';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 export function init(ctx) {
   const cache = new Map(),
@@ -40,6 +41,15 @@ export function init(ctx) {
       e.promise = (async () => {
         const gltf = await new ctx.GLTFLoader().parseAsync(await ctx.modelData(id), '');
         const g = gltf.scene;
+        // Recover embedded light metadata for objects imported by older app versions.
+        const model = ctx.models.get(id);
+        if (model && model.light === undefined) {
+          const light = normalizeLight(gltf.parser.json.extras?.virtualLight);
+          if (light) {
+            await ctx.setModelProperties(id, { light });
+            model.light = light;
+          }
+        }
         e.root = g;
         e.variantNames = await ctx.prepareVariants(gltf);
         e.variantActions = gltf.parser.json.extras?.variantActions;
