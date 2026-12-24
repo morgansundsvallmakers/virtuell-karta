@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { init, normalizeLight, instanceLightState } from '../js/local-lights.js';
+import { init, normalizeLight, instanceLightState, embeddedLight, editLightGroup } from '../js/local-lights.js';
 import { objectAction, objectActionTarget, activateObject } from '../js/object-actions.js';
 import { init as initObjects } from '../js/objects.js';
 
@@ -192,4 +192,23 @@ test('group switches all lights together and persists independent state', async(
   assert.ok(lights.every(x=>x.disposed));
   await ctx.toggleLocalLight(a);
   assert.equal(a.node.children.filter(x=>x instanceof PointLight).length,4);
+});
+
+test('group controls preserve positions and untouched individual values',()=>{
+  const group=normalizeLight({type:'group',sources:[{type:'point',intensity:2,range:1.45,position:[0,.56,0]},{type:'spot',intensity:4,range:2,position:[0,1.72,0]}]});
+  const unchanged=editLightGroup(group,{color:group.sources[0].color,intensity:2,range:1.45,defaultOn:false});
+  assert.deepEqual(unchanged,group);
+  const changed=editLightGroup(group,{color:'#ffcc88',intensity:3,range:1.45,defaultOn:true});
+  assert.deepEqual(changed.sources.map(s=>s.intensity),[3,3]);
+  assert.deepEqual(changed.sources.map(s=>s.range),[1.45,2]);
+  assert.deepEqual(changed.sources.map(s=>s.position),group.sources.map(s=>s.position));
+  assert.equal(changed.emitterColor,'#ffcc88');
+  assert.equal(changed.defaultOn,true);
+  const json=new TextEncoder().encode(JSON.stringify({extras:{virtualLight:group}}));
+  const data=new ArrayBuffer(20+json.length),v=new DataView(data);
+  v.setUint32(0,0x46546c67,true);v.setUint32(4,2,true);v.setUint32(8,data.byteLength,true);
+  v.setUint32(12,json.length,true);v.setUint32(16,0x4e4f534a,true);
+  new Uint8Array(data,20).set(json);
+  assert.deepEqual(embeddedLight(data),group);
+  assert.equal(embeddedLight(new ArrayBuffer(4)),null);
 });

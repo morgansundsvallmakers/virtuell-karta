@@ -34,6 +34,32 @@ export function normalizeLight(value) {
   };
 }
 
+// Read the GLB JSON chunk without loading geometry or textures.
+export function embeddedLight(data) {
+  try {
+    const view = new DataView(data);
+    if (view.byteLength < 20 || view.getUint32(0,true) !== 0x46546c67 ||
+        view.getUint32(4,true) !== 2 || view.getUint32(16,true) !== 0x4e4f534a) return null;
+    const length = view.getUint32(12,true);
+    if (length > view.byteLength - 20) return null;
+    return normalizeLight(JSON.parse(new TextDecoder().decode(new Uint8Array(data,20,length))).extras?.virtualLight);
+  } catch { return null; }
+}
+
+// The shared controls display the first source. Only changed fields are
+// applied to every source; untouched heterogeneous values remain intact.
+export function editLightGroup(value, fields) {
+  const group = normalizeLight(value);
+  if (group?.type !== 'group') return null;
+  const first = group.sources[0], changes = {};
+  for (const key of ['color','intensity','range']) {
+    if (fields[key] !== first[key]) changes[key] = fields[key];
+  }
+  return normalizeLight({...group,defaultOn:fields.defaultOn,
+    emitterColor:changes.color ?? group.emitterColor,
+    sources:group.sources.map(source=>({...source,...changes}))});
+}
+
 export function instanceLightState(model, value) {
   const config = normalizeLight(model?.light);
   if (!config) return undefined;

@@ -21,14 +21,14 @@ import { init as init_variants } from './variants.js?v=lighting1';
 import { init as init_cache } from './model-cache.js?v=local-lights4';
 import { init as init_objects } from './objects.js?v=local-lights1';
 import { init as init_library } from './library.js?v=local-lights3';
-import { init as init_localLights } from './local-lights.js?v=local-lights3';
+import { init as init_localLights } from './local-lights.js?v=local-lights5';
 import { init as init_lighting } from './lighting.js?v=shadowcache1';
 import { init as init_environment } from './environment.js?v=lighting1';
 import { init as init_scenes } from './scenes.js?v=local-lights3';
 import { init as init_interaction } from './interaction.js?v=local-lights3';
 import { init as init_radiation } from './radiation.js?v=carry1';
 import { init as init_testLamp } from './test-lamp.js?v=local-lights3';
-import { init as init_modelProperties } from './model-properties.js?v=local-lights3';
+import { init as init_modelProperties } from './model-properties.js?v=local-lights5';
 import { init as init_diagnostics } from './diagnostics.js?v=shadowcache1';
 const ctx = {
   THREE,
