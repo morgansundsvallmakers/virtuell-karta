@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>Virtuell karta</title>
-    <link rel="stylesheet" href="./style.css?v=local-lights2" />
+    <link rel="stylesheet" href="./style.css?v=headbob1" />
     <script type="importmap">
       {
         "imports": {
@@ -15,15 +15,15 @@
     </script>
   </head>
   <body>
-    <div id="panel">
+    <div id="panel" class="collapsed">
       <div class="panelHeader">
-        <button id="panelToggle" aria-expanded="true" aria-controls="panelContent">
-          Dölj verktyg ▴
+        <button id="panelToggle" aria-expanded="false" aria-controls="panelContent">
+          Verktyg ▾
         </button>
         <button id="buildMode" aria-pressed="false">Besöksläge</button>
       </div>
       <div id="panelContent">
-        <details class="menuGroup" open>
+        <details class="menuGroup">
           <summary>Värld och scen</summary>
           <div class="menuRow">
             <label class="file" for="file">Importera värld</label>
@@ -39,7 +39,7 @@
             <button id="saveScene">Spara scen</button>
           </div>
         </details>
-        <details class="menuGroup" open>
+        <details class="menuGroup">
           <summary>Vy</summary>
           <div class="menuRow">
             <button id="walk">Gå omkring</button>
@@ -58,6 +58,9 @@
           <label class="viewControl">
             <input id="invertMouseY" type="checkbox" />
             Invertera musens Y-axel
+          </label>
+          <label class="viewControl">Gånggupp
+            <select id="headBob"><option value="off">Av</option><option value="subtle" selected>Diskret</option><option value="normal">Normal</option></select>
           </label>
         </details>
         <details class="menuGroup">
@@ -267,7 +270,7 @@
       ><button id="doorAction" style="display: none">Använd (E)</button
       ><button id="heldAction" style="display: none">Använd i handen</button>
     </div>
-    <script type="module" src="./js/main.js?v=local-lights5"></script>
+    <script type="module" src="./js/main.js?v=headbob1"></script>
   </body>
 </html>
 

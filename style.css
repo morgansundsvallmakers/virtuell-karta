@@ -224,6 +224,7 @@ button {
 #panel [hidden] {
   display: none !important;
 }
+#headBob,
 #environmentMode,
 #lightingMode,
 #lightingQuality,

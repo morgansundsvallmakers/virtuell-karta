@@ -15,6 +15,17 @@ export function init(ctx) {
     CROUCH_EYE = 1.05,
     normalFov = ctx.camera.fov;
   let zoomed = false;
+  const bobControl = ctx.$('headBob');
+  const bobKey = 'virtuell-karta.headBob';
+  let bobPhase = 0, bobAmount = 0;
+  try {
+    const saved = localStorage.getItem(bobKey);
+    if (['off', 'subtle', 'normal'].includes(saved)) bobControl.value = saved;
+  } catch {}
+  bobControl.onchange = () => {
+    try { localStorage.setItem(bobKey, bobControl.value); } catch {}
+    if (bobControl.value === 'off') bobAmount = 0;
+  };
   function setZoom(value) {
     zoomed = !!value && ctx.mode === 'walk';
     ctx.camera.fov = zoomed ? normalFov / 2 : normalFov;
@@ -72,7 +83,7 @@ export function init(ctx) {
     }
     player.copy(trial);
   }
-  function updateCamera(dt) {
+  function updateCamera(dt, distance, speed) {
     const base = player.end.clone().addScaledVector(up, player.radius);
     const desired = Number(keys.has('KeyT')) - Number(keys.has('KeyQ'));
     const target = prone ? 0 : desired;
@@ -94,6 +105,15 @@ export function init(ctx) {
       }
     }
     ctx.camera.position.copy(base).addScaledVector(side, 0.2 * lean * fraction);
+    const moving = ctx.grounded && distance > 0.00001 && !prone && !zoomed;
+    const running = speed > 3;
+    const strength = bobControl.value === 'normal' ? 1 : bobControl.value === 'subtle' ? 0.5 : 0;
+    const targetBob = moving ? strength * (running ? 0.04 : crouching ? 0.008 : 0.015) : 0;
+    bobAmount += (targetBob - bobAmount) * (1 - Math.exp(-12 * dt));
+    if (!strength) bobAmount = 0;
+    if (moving) bobPhase = (bobPhase + distance * 2 * Math.PI / (running ? 1.8 : 1.2)) % (2 * Math.PI);
+    // Downward-only offset keeps the eye below its normal collision height.
+    ctx.camera.position.y -= bobAmount * (1 - Math.cos(bobPhase));
     ctx.camera.rotation.set(ctx.pitch, ctx.yaw, (-lean * fraction * Math.PI) / 15, 'YXZ');
   }
   ctx.jumpQueued = false;
@@ -105,6 +125,7 @@ export function init(ctx) {
     ctx.$('pad').style.display = m === 'walk' ? 'grid' : 'none';
     ctx.$('actions').style.display = m === 'walk' ? 'flex' : 'none';
     keys.clear();
+    bobPhase = bobAmount = 0;
     ctx.jumpQueued = false;
     let roofsChanged = false;
     for (const o of ctx.roofs) {
@@ -122,6 +143,7 @@ export function init(ctx) {
     prone = false;
     previousCrouch = false;
     lean = 0;
+    bobPhase = bobAmount = 0;
     player.radius = radius;
     syncPosture();
     setZoom(false);
@@ -243,7 +265,8 @@ export function init(ctx) {
     const contact = ctx.resolveCapsule(player);
     ctx.grounded = contact.floor && ctx.vy <= 0;
     if (ctx.grounded || (contact.ceiling && ctx.vy > 0)) ctx.vy = 0;
-    updateCamera(dt);
+    const distance = Math.min(horizontal.length(), Math.hypot(player.start.x - before.start.x, player.start.z - before.start.z));
+    updateCamera(dt, distance, speed);
     if (ctx.camera.position.y < ctx.bounds.min.y - 5) reset();
   }
 

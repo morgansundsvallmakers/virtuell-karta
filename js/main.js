@@ -13,7 +13,7 @@ $('panelToggle').onclick = () => {
 import { init as init_renderer } from './renderer.js?v=lighting1';
 import { init as init_storage } from './storage.js?v=radiation1';
 import { init as init_collision } from './collision.js?v=refactor1';
-import { init as init_player } from './player.js?v=shadowcache1';
+import { init as init_player } from './player.js?v=headbob1';
 import { init as init_doors } from './doors.js?v=local-lights3';
 import { init as init_controls } from './controls.js?v=mouse1';
 import { init as init_world } from './world.js?v=lighting1';
