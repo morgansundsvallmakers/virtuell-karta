@@ -1,4 +1,4 @@
-import { normalizeLight } from './local-lights.js?v=local-lights2';
+import { normalizeLight } from './local-lights.js?v=local-lights3';
 const id = 'builtin-table-lamp-v1';
 export function init(ctx) {
   ctx.$('testLamp').onclick = () => ctx.guard(async () => {

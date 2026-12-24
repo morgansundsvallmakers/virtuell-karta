@@ -1,3 +1,4 @@
+import { normalizeLight } from './local-lights.js?v=local-lights3';
 // Import a GLB into the model library and offer optional placement.
 export function initObjectImport(ctx, { guard, hold }) {
   let importedModelId = null;
@@ -34,12 +35,13 @@ export function initObjectImport(ctx, { guard, hold }) {
       if (!f) return;
       const data = await f.arrayBuffer();
       const test = await new ctx.GLTFLoader().parseAsync(data.slice(0), '');
+      const light = normalizeLight(test.parser?.json?.extras?.virtualLight);
       try {
         if (new ctx.THREE.Box3().setFromObject(test.scene).isEmpty()) throw Error('Tom modell.');
       } finally {
         ctx.disposeGraph(test.scene);
       }
-      const m = await ctx.asset(data, f.name, 'object');
+      const m = await ctx.asset(data, f.name, 'object', light ? { light } : {});
       ctx.$('modelList').value = m.id;
       ctx.syncPortable();
       importedModelId = m.id;

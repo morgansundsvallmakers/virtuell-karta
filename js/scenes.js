@@ -1,4 +1,4 @@
-import { normalizeLight, instanceLightState } from './local-lights.js?v=local-lights2';
+import { normalizeLight, instanceLightState } from './local-lights.js?v=local-lights3';
 import { normalizeLighting } from './lighting.js?v=shadowcache1';
 import { normalizeEnvironment } from './environment.js?v=lighting1';
 import { radiationProperties } from './radiation.js?v=radiation1';
@@ -223,7 +223,7 @@ export function init(ctx) {
         const data = Uint8Array.from(atob(m.data), (c) => c.charCodeAt(0)).buffer;
         const validated = await new ctx.GLTFLoader().parseAsync(data.slice(0), '');
         ctx.disposeGraph(validated.scene);
-        const light = m.kind === "object" ? normalizeLight(m.light) : null;
+        const light = m.kind === "object" ? normalizeLight(m.light === undefined ? validated.parser?.json?.extras?.virtualLight : m.light) : null;
         incoming.set(m.id, {
           id: ctx.uid(),
           name: m.name,

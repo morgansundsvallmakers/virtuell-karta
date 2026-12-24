@@ -176,3 +176,20 @@ test('emissive bulb material belongs to the lit instance and is restored and dis
   assert.equal(a.node.mesh.material,original);
   assert.equal(lit.disposed,true);
 });
+
+test('group switches all lights together and persists independent state', async()=>{
+  const ctx=fixture();
+  const group=normalizeLight({type:'group',defaultOn:true,sources:[point,spot,point,point],emitterIntensity:3});
+  assert.equal(group.sources.length,4);
+  assert.deepEqual(normalizeLight(group),group);
+  ctx.models.set('tree',{light:group});
+  const a=await ctx.makeInstance({id:'tree',modelId:'tree',position:[0,0,0],rotation:0});
+  assert.equal(a.node.children.filter(x=>x instanceof PointLight).length,4);
+  const lights=a.node.children.filter(x=>x instanceof PointLight);
+  assert.ok(lights.every(x=>!x.castShadow));
+  await ctx.toggleLocalLight(a);
+  assert.equal(a.node.children.length,0);
+  assert.ok(lights.every(x=>x.disposed));
+  await ctx.toggleLocalLight(a);
+  assert.equal(a.node.children.filter(x=>x instanceof PointLight).length,4);
+});

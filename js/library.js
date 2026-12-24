@@ -13,8 +13,8 @@ export function init(ctx) {
     if (ctx.models.has(old)) ctx.$('modelList').value = old;
     syncPortable();
   }
-  async function asset(data, name, kind) {
-    const m = { id: ctx.uid(), name, kind, data };
+  async function asset(data, name, kind, properties = {}) {
+    const m = { ...properties, id: ctx.uid(), name, kind, data };
     await ctx.putRecord('models', m);
     ctx.models.set(m.id, ctx.modelMeta(m));
     refreshModels();

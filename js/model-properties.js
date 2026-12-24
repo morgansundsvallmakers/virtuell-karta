@@ -1,4 +1,4 @@
-import { normalizeLight } from './local-lights.js?v=local-lights2';
+import { normalizeLight } from './local-lights.js?v=local-lights3';
 // Edit one library model atomically; all instances share its settings.
 import { radiationProperties } from './radiation.js?v=radiation1';
 export function init(ctx) {
@@ -12,7 +12,7 @@ export function init(ctx) {
   const lightIds = ['lightColor','lightIntensity','lightRange','lightX','lightY','lightZ','lightDefaultOn'];
   const spotIds = ['lightDX','lightDY','lightDZ','lightAngle'];
   function showLight() {
-    const active = $('lightType').value !== 'none', spot = active && $('lightType').value === 'spot';
+    const active = !['none','group'].includes($('lightType').value), spot = active && $('lightType').value === 'spot';
     $('lightFields').hidden = !active;
     $('spotFields').hidden = !spot;
     for (const key of lightIds) $(key).disabled = !active;
@@ -20,8 +20,9 @@ export function init(ctx) {
   }
   function loadLight(value) {
     const config = normalizeLight(value);
-    const l = config || normalizeLight({type:'point'});
-    $('lightType').value = config?.type || 'none';
+    const l = config?.type === 'group' ? config.sources[0] : config || normalizeLight({type:'point'});
+    $('lightType').disabled = config?.type === 'group';
+    $('lightType').value = config?.type === 'group' ? 'group' : config?.type || 'none';
     $('lightColor').value = l.color;
     $('lightIntensity').value = l.intensity;
     $('lightRange').value = l.range;
@@ -33,6 +34,7 @@ export function init(ctx) {
   }
   function readLight(model) {
     const type=$('lightType').value;
+    if(type==='group') return normalizeLight(model.light);
     if(type==='none') return null;
     const number=key=>$(key).valueAsNumber;
     const intensity=number('lightIntensity'),range=number('lightRange');

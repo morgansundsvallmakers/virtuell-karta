@@ -1,4 +1,4 @@
-import { objectActionTarget, activateObject } from './object-actions.js?v=local-lights2';
+import { objectActionTarget, activateObject } from './object-actions.js?v=local-lights3';
 // doors subsystem. Dependencies are supplied by main.js through ctx.
 export function init(ctx) {
   // Moving doors own independent collision trees, rebuilt only when their pose changes.
