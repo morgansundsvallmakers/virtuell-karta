@@ -247,28 +247,41 @@ export function init(ctx) {
           }
         }
         if (clear) {
-          trial.translate(horizontal);
-          ctx.resolveCapsule(trial);
-          if (progress(trial) > 0.9) {
-            // Lower incrementally, allowing contact only with a walkable surface.
+          // A tiny physics substep may leave the capsule on the rounded
+          // front edge of a tread. Probe a little farther along the raised
+          // path until a walkable landing is found. Never cross an obstacle
+          // in the raised sweep, and keep the original height limit.
+          const direction = horizontal.clone().normalize();
+          const maxExtra = Math.min(player.radius * 0.5, 0.1);
+          const probe = trial.clone();
+          probe.translate(horizontal);
+          for (let i = 0; i <= 4; i++) {
+            if (i > 0) probe.translate(direction.clone().multiplyScalar(maxExtra / 4));
+            const obstruction = ctx.collision(probe);
+            if (obstruction && obstruction.depth > 1e-6) break;
+            const candidate = probe.clone();
             let landed = false;
-            for (let i = 0; i < 24; i++) {
-              trial.translate(up.clone().multiplyScalar(-0.015));
-              const hit = ctx.collision(trial);
-              if (hit) {
-                const r = ctx.resolveCapsule(trial);
-                landed = r.floor;
+            for (let j = 0; j < 24; j++) {
+              candidate.translate(up.clone().multiplyScalar(-0.015));
+              const hit = ctx.collision(candidate);
+              if (hit && hit.depth > 1e-8) {
+                const contact = ctx.resolveCapsule(candidate);
+                landed = contact.floor;
                 break;
               }
             }
-            const rise = trial.start.y - before.start.y;
+            const rise = candidate.start.y - before.start.y;
+            const residual = ctx.collision(candidate);
             if (
               landed &&
-              rise >= -0.06 &&
+              (!residual || residual.depth <= 1e-6) &&
+              rise >= (i === 0 ? -0.06 : 0.025) &&
               rise <= STEP_HEIGHT + 0.01 &&
-              progress(trial) > progress(player) + 0.05
+              progress(candidate) > 0.9 &&
+              progress(candidate) > progress(player) + 0.05
             ) {
-              player.copy(trial);
+              player.copy(candidate);
+              break;
             }
           }
         }
