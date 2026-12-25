@@ -1,3 +1,4 @@
+import { normalizeCollisionType } from './collision-shapes.js?v=collision1';
 import { normalizeLight, instanceLightState } from './local-lights.js?v=local-lights3';
 import { normalizeLighting } from './lighting.js?v=shadowcache1';
 import { normalizeEnvironment } from './environment.js?v=lighting1';
@@ -110,14 +111,16 @@ export function init(ctx) {
   function snapshot() {
     return {
       ...ctx.sceneRecord,
-      objects: [...ctx.placed.values()].map(({ id, modelId, position, rotation, variant, lightOn }) => ({
-        id,
-        modelId,
-        position: [...position],
-        rotation,
-        variant: variant || 0,
-        ...(typeof lightOn === "boolean" ? { lightOn } : {})
-      }))
+      objects: [...ctx.placed.values()].map(
+        ({ id, modelId, position, rotation, variant, lightOn }) => ({
+          id,
+          modelId,
+          position: [...position],
+          rotation,
+          variant: variant || 0,
+          ...(typeof lightOn === 'boolean' ? { lightOn } : {})
+        })
+      )
     };
   }
   async function persist() {
@@ -223,7 +226,12 @@ export function init(ctx) {
         const data = Uint8Array.from(atob(m.data), (c) => c.charCodeAt(0)).buffer;
         const validated = await new ctx.GLTFLoader().parseAsync(data.slice(0), '');
         ctx.disposeGraph(validated.scene);
-        const light = m.kind === "object" ? normalizeLight(m.light === undefined ? validated.parser?.json?.extras?.virtualLight : m.light) : null;
+        const light =
+          m.kind === 'object'
+            ? normalizeLight(
+                m.light === undefined ? validated.parser?.json?.extras?.virtualLight : m.light
+              )
+            : null;
         incoming.set(m.id, {
           id: ctx.uid(),
           name: m.name,
@@ -231,6 +239,9 @@ export function init(ctx) {
           data,
           portable: typeof m.portable === 'boolean' ? m.portable : undefined,
           placementType: ctx.placementType(m),
+          ...(m.kind === 'object'
+            ? { collisionType: normalizeCollisionType(m.collisionType) }
+            : {}),
           hiddenInteraction: m.hiddenInteraction === true,
           ...radiationProperties(m),
           ...(light ? { light } : {})
@@ -255,7 +266,7 @@ export function init(ctx) {
           position: o.position,
           rotation: o.rotation,
           variant: Number.isInteger(o.variant) && o.variant >= 0 ? o.variant : 0,
-          ...(typeof lightOn === "boolean" ? { lightOn } : {})
+          ...(typeof lightOn === 'boolean' ? { lightOn } : {})
         };
       });
       await ctx.load(base.data);
@@ -281,4 +292,3 @@ export function init(ctx) {
 
   Object.assign(ctx, { latest, demo, alhambra, startScene, persist, replaceBase, restoreScene });
 }
-

@@ -128,6 +128,8 @@ Den gröna placeringsförhandsvisningen visar en giltig placering. Rött visar e
 
 Öppna dialogen **Modellegenskaper** i byggläge, med önskad modell vald i listan. Spara för att tillämpa ändringarna.
 
+**Kollisionsgeometri** styr hur spelaren blockeras av ett föremål: Detaljerad använder modellens trianglar (standard även för äldre modeller); Box använder en osynlig omslutande låda med 12 trianglar som följer modellens rotation; Ingen låter spelaren passera. Box passar enkla dekorationer men blockerar även tomrummen i en möbel. Valet gäller alla exemplar av modellen, sparas lokalt och följer med vid JSON-export. Det ändrar inte utseende, ljus, siktinteraktioner eller placeringsytor. Grundvärld och dörrar behåller sin befintliga kollision.
+
 - **Kan bäras i besöksläge:** gör modellen möjlig att plocka upp även i besöksläge.
 - **Dold interaktionsmarkering i besöksläge:** döljer begränsningslådans markering för modellen i besöksläge. Föremålet i sig döljs inte, och funktionen tar inte bort interaktionsmöjligheten.
 - **Placering:** anger vilken typ av yta modellen snäpps mot.

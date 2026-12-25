@@ -1,3 +1,4 @@
+import { normalizeCollisionType, boxCollision } from './collision-shapes.js?v=collision1';
 // objects subsystem. Dependencies are supplied by main.js through ctx.
 export function init(ctx) {
   const objectRoot = new ctx.THREE.Group();
@@ -29,8 +30,33 @@ export function init(ctx) {
     item.node.rotation.y = item.rotation || 0;
     ctx.markShadowRoot?.(item.node);
     item.node.updateWorldMatrix(true, true);
-    item.oct = new ctx.Octree().fromGraphNode(item.node);
+    item.oct = objectCollision(item, ctx.models?.get(item.modelId)?.collisionType);
     ctx.syncLocalLight?.(item);
+  }
+  function objectCollision(item, value) {
+    const type = normalizeCollisionType(value);
+    if (type === 'none') return null;
+    if (type === 'box') {
+      item.node.updateWorldMatrix(true, true);
+      return boxCollision(
+        ctx,
+        ctx.modelCache.get(item.modelId)?.collisionBounds,
+        item.node.matrixWorld
+      );
+    }
+    return new ctx.Octree().fromGraphNode(item.node);
+  }
+  // Prepare all replacements before saving metadata. Do not change runtime
+  // collision or visual/light state if preparation or storage fails.
+  function prepareModelCollision(id, value) {
+    const updates = [];
+    for (const item of ctx.placed.values()) {
+      if (item.modelId !== id || ctx.pending?.original === item) continue;
+      updates.push([item, objectCollision(item, value)]);
+    }
+    return () => {
+      for (const [item, oct] of updates) item.oct = oct;
+    };
   }
   function removeInstance(id) {
     const item = ctx.placed.get(id);
@@ -48,5 +74,12 @@ export function init(ctx) {
     ctx.selected = null;
   }
 
-  Object.assign(ctx, { objectRoot, makeInstance, refreshObject, removeInstance, clearObjects });
+  Object.assign(ctx, {
+    objectRoot,
+    makeInstance,
+    refreshObject,
+    prepareModelCollision,
+    removeInstance,
+    clearObjects
+  });
 }

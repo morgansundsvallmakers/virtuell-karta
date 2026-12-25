@@ -181,6 +181,12 @@
           <option value="wall">Vägg</option>
           <option value="ceiling">Tak</option>
         </select>
+        <label for="collisionType">Kollisionsgeometri</label>
+        <select id="collisionType">
+          <option value="detailed">Detaljerad (modellens geometri)</option>
+          <option value="box">Box (12 trianglar)</option>
+          <option value="none">Ingen (gå igenom)</option>
+        </select>
         <label><input id="portable" type="checkbox" /> Kan bäras i besöksläge</label>
         <label
           ><input id="hiddenInteraction" type="checkbox" /> Dold interaktionsmarkering i
@@ -270,7 +276,7 @@
       ><button id="doorAction" style="display: none">Använd (E)</button
       ><button id="heldAction" style="display: none">Använd i handen</button>
     </div>
-    <script type="module" src="./js/main.js?v=perf1"></script>
+    <script type="module" src="./js/main.js?v=collision1"></script>
   </body>
 </html>
 

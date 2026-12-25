@@ -57,6 +57,8 @@ export function init(ctx) {
         const b = new ctx.THREE.Box3().setFromObject(g);
         if (b.isEmpty()) throw Error('Tom modell.');
         e.minY = b.min.y;
+        // Bounds in the floor-anchored wrapper's local coordinates.
+        e.collisionBounds = b.translate(new ctx.THREE.Vector3(0, -e.minY, 0));
       })();
     }
     e.refs++;

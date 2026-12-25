@@ -18,6 +18,7 @@ importkartan i `index.html`. Ingen byggprocess behövs för GitHub Pages.
 | `player.js` | Spelarens kapsel, gång, hopp, hukning, liggande, lutning och kamera. |
 | `controls.js` | Tangentbord, muslås, musknappar, pekstyrning och personliga musinställningar i localStorage. |
 | `collision.js` | Kollision mot grundvärld, föremål och rörliga dörrar. |
+| `collision-shapes.js` | Normaliserar modellers kollisionsval och bygger osynliga boxkolliderare. |
 | `doors.js` | Dörrarnas rörelse och kollisionsgeometri samt E-interaktion med dörrar och materialvarianter. |
 | `interaction.js` | Samordnar bygg-/besöksläge, siktmål, markeringar, knappar och F-åtgärder. |
 | `held-object.js` | Föremålet i handen: hämtning, avbrytning, rotation, materialtillstånd och resurser. |
@@ -51,6 +52,8 @@ döljs och saknar kollision under tiden det hålls. Vid avbrytning återställs
 det; vid F-placering uppdaterar samordnaren instansen och sparar scenen. I besöksläge skiljer `ctx.pending.placing` mellan bärande och placeringsförhandsvisning; F växlar till placering och nästa F bekräftar, Esc avbryter förhandsvisningen utan att släppa föremålet. Byggläge använder direkt placering.
 E använder omgivningen även när `ctx.pending` finns. Vänsterklick med
 muslås aktiverar föremålet i handen om det har materialvarianter.
+
+Föremålsmodellens valfria metadatafält `collisionType` (detailed, box, none) styr varje instans eget oktree. Saknat eller okänt värde normaliseras till detailed. Boxen byggs från cachade lokala modellgränser och instansens världstransform, utan renderingsresurser. Ändringar för aktiva instanser förbereds före den gemensamma metadatatransaktionen och tillämpas efter lyckad lagring. Scenimport normaliserar värdet; scenexport inkluderar modellmetadata som tidigare. Grundvärld och dörrar påverkas inte.
 
 Modellegenskaperna för simulerade strålkällor och verktyg sparas i modellmetadata. Äldre modeller får neutrala standardvärden. Instrumentets på/av-tillstånd är temporärt när det hålls. Scenformatet (JSON version 1) och IndexedDB bevaras. Förändringar som endast
 rör rendering eller interaktion ska normalt inte kräva ändringar av sparade

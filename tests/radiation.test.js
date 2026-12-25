@@ -115,6 +115,9 @@ test('model properties save one coherent metadata update', async () => {
           value: '',
           checked: false,
           addEventListener() {},
+          querySelector() {
+            return {};
+          },
           showModal() {
             this.open = true;
           },
@@ -126,6 +129,8 @@ test('model properties save one coherent metadata update', async () => {
     };
   const model = { id: 'a', kind: 'object', name: 'test' },
     writes = [];
+  const applied = [];
+  let rejectSave = false;
   const ctx = {
     $,
     building: true,
@@ -134,8 +139,13 @@ test('model properties save one coherent metadata update', async () => {
     guard: (fn) => fn(),
     placementType: () => 'floor',
     isPortable: () => false,
+    modelData: async () => new ArrayBuffer(0),
+    prepareModelCollision: (id, type) => () => applied.push([id, type]),
     syncPortable() {},
-    setModelProperties: async (id, properties) => writes.push({ id, properties }),
+    setModelProperties: async (id, properties) => {
+      if (rejectSave) throw Error('Sparningen misslyckades');
+      writes.push({ id, properties });
+    },
     status() {}
   };
   const prev = globalThis.document;
@@ -145,6 +155,8 @@ test('model properties save one coherent metadata update', async () => {
     $('modelList').value = 'a';
     await $('modelProperties').onclick();
     assert.equal($('modelPropertiesDialog').open, true);
+    assert.equal($('collisionType').value, 'detailed');
+    $('collisionType').value = 'box';
     $('radiationSource').checked = true;
     $('doseRateAt1m').valueAsNumber = 3;
     $('toolType').value = 'dose-rate-meter';
@@ -152,9 +164,28 @@ test('model properties save one coherent metadata update', async () => {
     await $('modelPropertiesForm').onsubmit({ preventDefault() {} });
     assert.equal(writes.length, 1);
     assert.equal(model.doseRateAt1m, 3);
+    assert.equal(model.collisionType, 'box');
+    assert.equal(writes[0].properties.collisionType, 'box');
     assert.equal(model.toolType, 'dose-rate-meter');
     assert.equal(model.portable, true);
     assert.equal($('modelPropertiesDialog').open, false);
+    assert.deepEqual(applied, [['a', 'box']]);
+    // A failed metadata transaction must leave the existing collider in place.
+    await $('modelProperties').onclick();
+    assert.equal($('collisionType').value, 'box');
+    $('collisionType').value = 'none';
+    rejectSave = true;
+    await $('modelPropertiesForm').onsubmit({ preventDefault() {} });
+    assert.equal(model.collisionType, 'box');
+    assert.deepEqual(applied, [['a', 'box']]);
+    assert.match($('propertiesError').textContent, /misslyckades/);
+    rejectSave = false;
+    await $('modelPropertiesForm').onsubmit({ preventDefault() {} });
+    assert.equal(model.collisionType, 'none');
+    assert.deepEqual(applied, [
+      ['a', 'box'],
+      ['a', 'none']
+    ]);
   } finally {
     globalThis.document = prev;
   }

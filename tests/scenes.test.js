@@ -178,7 +178,6 @@ test('upgrading Alhambra v1 retains placed objects in the same scene', async () 
   assert.deepEqual(f.ctx.sceneRecord.objects[0].position, [1, 0, 3]);
 });
 
-
 test('environment settings belong to each scene and switch with it', async () => {
   const f = fixture();
   f.saved.environment = { mode: 'sky', rotation: 0 };
@@ -193,46 +192,74 @@ test('environment settings belong to each scene and switch with it', async () =>
 
 test('export contains environment, embedded image and lighting, import restores them', async (t) => {
   const f = fixture();
-  const environment = {mode:'panorama', rotation:123, panorama:'data:image/jpeg;base64,AAAA'};
+  const environment = { mode: 'panorama', rotation: 123, panorama: 'data:image/jpeg;base64,AAAA' };
   f.saved.environment = environment;
-  const lighting = {mode:"auto",shadows:true,quality:2048,azimuth:180,elevation:35};
+  const lighting = { mode: 'auto', shadows: true, quality: 2048, azimuth: 180, elevation: 35 };
   f.saved.lighting = lighting;
-  const light=normalizeLight({type:'spot',defaultOn:true,position:[0,1,0]});
-  f.saved.objects[0].lightOn=false;
+  const light = normalizeLight({ type: 'spot', defaultOn: true, position: [0, 1, 0] });
+  f.saved.objects[0].lightOn = false;
   await f.start();
-  for (const [id,kind] of [['private','world'],['one','object'],['two','object']])
-    f.ctx.models.set(id,{id,name:id,kind});
-  f.ctx.models.get('one').light=light;
-  f.ctx.modelData = async () => new Uint8Array([1,2,3]).buffer;
+  for (const [id, kind] of [
+    ['private', 'world'],
+    ['one', 'object'],
+    ['two', 'object']
+  ])
+    f.ctx.models.set(id, { id, name: id, kind });
+  f.ctx.models.get('one').light = light;
+  f.ctx.models.get('one').collisionType = 'box';
+  f.ctx.modelData = async () => new Uint8Array([1, 2, 3]).buffer;
   let exported;
-  t.mock.method(URL,'createObjectURL',(blob)=>{exported=blob;return 'blob:test';});
-  t.mock.method(URL,'revokeObjectURL',()=>{});
-  t.mock.method(globalThis,'setTimeout',()=>0);
-  const oldDoc=globalThis.document;
-  globalThis.document={createElement:()=>({click(){}})};
-  t.after(()=>{if(oldDoc===undefined)delete globalThis.document;else globalThis.document=oldDoc;});
+  t.mock.method(URL, 'createObjectURL', (blob) => {
+    exported = blob;
+    return 'blob:test';
+  });
+  t.mock.method(URL, 'revokeObjectURL', () => {});
+  t.mock.method(globalThis, 'setTimeout', () => 0);
+  const oldDoc = globalThis.document;
+  globalThis.document = { createElement: () => ({ click() {} }) };
+  t.after(() => {
+    if (oldDoc === undefined) delete globalThis.document;
+    else globalThis.document = oldDoc;
+  });
   await f.ctx.$('exportScene').onclick();
-  const payload=JSON.parse(await exported.text());
-  assert.deepEqual(payload.scene.environment,environment);
-  assert.deepEqual(payload.scene.lighting,lighting);
-  assert.equal(payload.scene.objects[0].lightOn,false);
-  assert.equal('lightOn' in payload.scene.objects[1],false);
-  assert.deepEqual(payload.models.find(m=>m.id==='one').light,light);
-  assert.equal(payload.version,1);
-  f.ctx.uid=()=>Math.random().toString(36);
-  f.ctx.placementType=()=> 'horizontal';
-  f.ctx.modelMeta=m=>m;
-  f.ctx.GLTFLoader=class { async parseAsync(){return {scene:{}};} };
-  f.ctx.disposeGraph=()=>{};
-  f.ctx.save=async()=>{};
-  f.ctx.$('sceneFile').files=[{text:async()=>JSON.stringify(payload)}];
+  const payload = JSON.parse(await exported.text());
+  assert.deepEqual(payload.scene.environment, environment);
+  assert.deepEqual(payload.scene.lighting, lighting);
+  assert.equal(payload.scene.objects[0].lightOn, false);
+  assert.equal('lightOn' in payload.scene.objects[1], false);
+  assert.deepEqual(payload.models.find((m) => m.id === 'one').light, light);
+  assert.equal(payload.models.find((m) => m.id === 'one').collisionType, 'box');
+  assert.equal(payload.version, 1);
+  f.ctx.uid = () => Math.random().toString(36);
+  f.ctx.placementType = () => 'horizontal';
+  f.ctx.modelMeta = (m) => m;
+  f.ctx.GLTFLoader = class {
+    async parseAsync() {
+      return { scene: {} };
+    }
+  };
+  f.ctx.disposeGraph = () => {};
+  f.ctx.save = async () => {};
+  f.ctx.$('sceneFile').files = [{ text: async () => JSON.stringify(payload) }];
   await f.ctx.$('sceneFile').onchange();
-  assert.deepEqual(f.ctx.sceneRecord.environment,environment);
-  assert.deepEqual(f.ctx.sceneRecord.lighting,lighting);
-  const [lamp,plain]=f.ctx.sceneRecord.objects;
-  assert.equal(lamp.lightOn,false);
-  assert.equal('lightOn' in plain,false);
-  assert.deepEqual(f.ctx.models.get(lamp.modelId).light,light);
-  assert.deepEqual(f.environments.at(-1),environment);
-  assert.deepEqual(f.writes.filter(([store])=>store==='scenes').at(-1)[1].environment,environment);
+  assert.deepEqual(f.ctx.sceneRecord.environment, environment);
+  assert.deepEqual(f.ctx.sceneRecord.lighting, lighting);
+  const [lamp, plain] = f.ctx.sceneRecord.objects;
+  assert.equal(lamp.lightOn, false);
+  assert.equal('lightOn' in plain, false);
+  assert.deepEqual(f.ctx.models.get(lamp.modelId).light, light);
+  assert.equal(f.ctx.models.get(lamp.modelId).collisionType, 'box');
+  assert.equal(f.ctx.models.get(plain.modelId).collisionType, 'detailed');
+  assert.deepEqual(f.environments.at(-1), environment);
+  assert.deepEqual(
+    f.writes.filter(([store]) => store === 'scenes').at(-1)[1].environment,
+    environment
+  );
+  payload.models.find((m) => m.id === 'one').collisionType = 'none';
+  payload.models.find((m) => m.id === 'two').collisionType = 'invalid';
+  f.ctx.$('sceneFile').files = [{ text: async () => JSON.stringify(payload) }];
+  await f.ctx.$('sceneFile').onchange();
+  const [newLamp, newPlain] = f.ctx.sceneRecord.objects;
+  assert.equal(f.ctx.models.get(newLamp.modelId).collisionType, 'none');
+  assert.equal(f.ctx.models.get(newPlain.modelId).collisionType, 'detailed');
 });
