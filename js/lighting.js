@@ -1,5 +1,6 @@
 // Scene lighting (environment step 2). One directional shadow map, optional.
 // No geometry, collision or material data is added to a scene export.
+const DOOR_SHADOW_INTERVAL_MS = 100;
 const MODES = ['classic', 'auto', 'day', 'night'];
 export function normalizeLighting(value) {
   const num = (n, fallback, min, max) => Number.isFinite(n)
@@ -67,6 +68,8 @@ export function init(ctx) {
   let frameKey = '';
   let mapSize = 0;
   let enabled = false;
+  let doorShadowDirty = false;
+  let lastShadowUpdate = -Infinity;
 
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   // The world-space shadow camera does not follow the viewer. Reuse its
@@ -79,13 +82,31 @@ export function init(ctx) {
     renderer.shadowMap.needsUpdate = true;
     sun.shadow.needsUpdate = true;
   }
+  // During a swing the visual pose and collision stay fully responsive, but
+  // the expensive shadow pass is limited to 10 Hz. Always flush the final
+  // accepted pose (including a door that stops against the player).
+  function finishDoorShadows() {
+    if (doorShadowDirty) invalidateShadows();
+  }
+  function invalidateDoorShadows(final = false) {
+    if (!renderer.shadowMap.enabled) return;
+    doorShadowDirty = true;
+    if (final) finishDoorShadows();
+  }
   ctx.canvas?.addEventListener('webglcontextrestored', invalidateShadows);
-  function renderFrame() {
+  function renderFrame(now = performance.now()) {
+    if (doorShadowDirty && now - lastShadowUpdate >= DOOR_SHADOW_INTERVAL_MS) {
+      invalidateShadows();
+    }
     const pending = renderer.shadowMap.enabled && renderer.shadowMap.needsUpdate;
     renderer.render(ctx.scene, ctx.camera);
     // Three resets needsUpdate after processing the shadow pass. Several
     // invalidations in a physics frame are coalesced into a single pass.
-    if (pending && !renderer.shadowMap.needsUpdate) ctx.shadowMapUpdates++;
+    if (pending && !renderer.shadowMap.needsUpdate) {
+      ctx.shadowMapUpdates++;
+      doorShadowDirty = false;
+      lastShadowUpdate = now;
+    }
   }
   ctx.scene.add(sun.target);
 
@@ -149,6 +170,8 @@ export function init(ctx) {
       sun.castShadow = on;
       if (on) sun.shadow.mapSize.set(size, size);
       renderer.shadowMap.needsUpdate = false;
+      doorShadowDirty = false;
+      lastShadowUpdate = -Infinity;
       invalidateShadows();
     }
     const key = [a, e, mapSize].join(':');
@@ -224,6 +247,8 @@ export function init(ctx) {
   Object.assign(ctx, {
     markShadowRoot(root) { markShadowRoot(root); invalidateShadows(); },
     invalidateShadows,
+    invalidateDoorShadows,
+    finishDoorShadows,
     renderFrame,
     restoreLighting,
     setLightingBackground(mode) { background = mode; applyLights(); }

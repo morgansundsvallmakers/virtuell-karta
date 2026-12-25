@@ -1,36 +1,50 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { Capsule } from 'three/addons/math/Capsule.js';
+import { Octree } from 'three/addons/math/Octree.js';
 import { init as initDoors } from '../js/doors.js';
 import { init as initObjects } from '../js/objects.js';
 
-test('doors invalidate shadows only on successful angle changes, not while static or blocked', t=>{
-  const original=globalThis.addEventListener;
-  globalThis.addEventListener=()=>{};
-  t.after(()=>{if(original===undefined)delete globalThis.addEventListener;else globalThis.addEventListener=original;});
-  let invalidations=0, blocked=false;
-  class Quaternion {setFromAxisAngle(){return this;}}
-  class Octree {fromGraphNode(){return this;} capsuleIntersect(){return blocked?{depth:1}:null;}}
-  const ctx={THREE:{Raycaster:class{},Vector3:class{},Quaternion},Octree,
-    doors:[],player:{},$(){return {};},status(){},invalidateShadows(){invalidations++;}};
+test('doors invalidate shadows on accepted poses and flush when blocked, not while static', t => {
+  const original = globalThis.addEventListener;
+  globalThis.addEventListener = () => {};
+  t.after(() => { if (original === undefined) delete globalThis.addEventListener; else globalThis.addEventListener = original; });
+  const updates = [];
+  let flushes = 0;
+  let blocked = false;
+  class TestOctree extends Octree {
+    capsuleIntersect() { return blocked ? { depth: 1, normal: new THREE.Vector3(1,0,0) } : false; }
+  }
+  const ctx = { THREE, Capsule, Octree: TestOctree, doors: [],
+    player: new Capsule(new THREE.Vector3(.5,.4,0), new THREE.Vector3(.5,1.4,0), .3),
+    $() { return {}; }, status() {},
+    invalidateDoorShadows(final) { updates.push(final); },
+    finishDoorShadows() { flushes++; }
+  };
   initDoors(ctx);
-  const base={};
-  const quaternion={copy(){return this;},multiply(){return this;}};
-  const node={quaternion,updateWorldMatrix(){}};
-  const door={node,base,angle:0,target:1,open:1,closed:0};
-  ctx.doors=[door];
+  const node = new THREE.Group(), mesh = new THREE.Mesh(new THREE.BoxGeometry(1,2,.08));
+  mesh.position.set(.5,1,0);
+  node.add(mesh);
+  const door = ctx.makeDoor(node);
+  ctx.refreshDoor(door);
+  door.target = door.open;
+  ctx.doors = [door];
   ctx.animateDoors(.05);
-  assert.equal(invalidations,1);
-  const angle=door.angle;
-  blocked=true;
+  assert.deepEqual(updates,[false]);
+  const angle = door.angle;
+  blocked = true;
   ctx.animateDoors(.05);
-  assert.equal(door.angle,angle);
-  assert.equal(invalidations,1);
-  blocked=false;
+  ctx.animateDoors(.05);
+  assert.equal(door.angle, angle);
+  assert.deepEqual(updates,[false]);
+  assert.equal(flushes,1);
+  blocked = false;
   ctx.animateDoors(1);
-  assert.equal(door.angle,1);
-  assert.equal(invalidations,2);
+  assert.equal(door.angle, door.open);
+  assert.deepEqual(updates,[false,true]);
   ctx.animateDoors(.05);
-  assert.equal(invalidations,2);
+  assert.deepEqual(updates,[false,true]);
 });
 test('placed object additions/updates and removals invalidate the cache; missing removal does not', async()=>{
   let invalidations=0,marked=0;

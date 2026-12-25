@@ -1,9 +1,38 @@
 import { objectActionTarget, activateObject } from './object-actions.js?v=local-lights3';
+import { capsuleOverlapsBounds } from './collision.js?v=doorperf1';
 // doors subsystem. Dependencies are supplied by main.js through ctx.
 export function init(ctx) {
-  // Moving doors own independent collision trees, rebuilt only when their pose changes.
+  // A door owns one tree in its reference pose. Transform the capsule instead of
+  // transforming and subdividing every triangle on each physics substep.
   const doorRay = new ctx.THREE.Raycaster();
   const doorAxis = new ctx.THREE.Vector3(0, 1, 0);
+  let probe, turn, x, y, z;
+  // Capsules remain capsules only under a similarity transform. A door under
+  // a nonuniformly scaled parent can shear as it rotates: retain the exact
+  // world-space collision path in that exceptional case.
+  function similarityScale(matrix) {
+    x ??= new ctx.THREE.Vector3();
+    y ??= new ctx.THREE.Vector3();
+    z ??= new ctx.THREE.Vector3();
+    x.setFromMatrixColumn(matrix, 0);
+    y.setFromMatrixColumn(matrix, 1);
+    z.setFromMatrixColumn(matrix, 2);
+    const s = x.lengthSq(),
+      tolerance = s * 1e-6;
+    if (
+      !Number.isFinite(s) ||
+      s < 1e-12 ||
+      Math.abs(y.lengthSq() - s) > tolerance ||
+      Math.abs(z.lengthSq() - s) > tolerance ||
+      Math.abs(x.dot(y)) > tolerance ||
+      Math.abs(x.dot(z)) > tolerance ||
+      Math.abs(y.dot(z)) > tolerance ||
+      matrix.determinant() <= 0
+    )
+      return 0;
+    return Math.sqrt(s);
+  }
+
   function makeDoor(node) {
     const u = node.userData,
       closed = ctx.THREE.MathUtils.degToRad(Number(u.closedAngleDeg) || 0),
@@ -20,15 +49,51 @@ export function init(ctx) {
       open,
       target: closed,
       oct: null,
+      referenceOct: null,
+      referenceInverse: new ctx.THREE.Matrix4(),
+      toWorld: new ctx.THREE.Matrix4(),
+      toReference: new ctx.THREE.Matrix4(),
+      bounds: new ctx.THREE.Box3(),
+      collisionScale: 0,
+      blocked: false,
       range: Number(u.interactionDistanceM) || 2.2
     };
   }
   function refreshDoor(d) {
-    d.node.quaternion
-      .copy(d.base)
-      .multiply(new ctx.THREE.Quaternion().setFromAxisAngle(doorAxis, d.angle));
+    turn ??= new ctx.THREE.Quaternion();
+    d.node.quaternion.copy(d.base).multiply(turn.setFromAxisAngle(doorAxis, d.angle));
     d.node.updateWorldMatrix(true, true);
-    d.oct = new ctx.Octree().fromGraphNode(d.node);
+    if (!d.referenceOct) {
+      d.referenceOct = new ctx.Octree().fromGraphNode(d.node);
+      d.referenceInverse.copy(d.node.matrixWorld).invert();
+    }
+    d.toWorld.multiplyMatrices(d.node.matrixWorld, d.referenceInverse);
+    d.collisionScale = similarityScale(d.toWorld);
+    if (d.collisionScale) {
+      d.oct = d.referenceOct;
+      d.toReference.copy(d.toWorld).invert();
+      d.bounds.copy(d.referenceOct.bounds).applyMatrix4(d.toWorld);
+    } else {
+      d.oct = new ctx.Octree().fromGraphNode(d.node);
+      d.bounds.copy(d.oct.bounds);
+    }
+  }
+
+  function doorCollision(d, capsule) {
+    if (!d.oct || !capsuleOverlapsBounds(capsule, d.bounds)) return false;
+    if (!d.collisionScale) return d.oct.capsuleIntersect(capsule);
+    probe ??= new ctx.Capsule();
+    probe.copy(capsule);
+    probe.start.applyMatrix4(d.toReference);
+    probe.end.applyMatrix4(d.toReference);
+    probe.radius /= d.collisionScale;
+    if (!capsuleOverlapsBounds(probe, d.oct.bounds)) return false;
+    const h = d.oct.capsuleIntersect(probe);
+    if (h) {
+      h.normal.transformDirection(d.toWorld);
+      h.depth *= d.collisionScale;
+    }
+    return h;
   }
 
   function useTarget(hits = null) {
@@ -129,18 +194,26 @@ export function init(ctx) {
       d.angle = old + Math.sign(delta) * Math.min(Math.abs(delta), ((Math.PI / 2) * dt) / 0.7);
       refreshDoor(d);
       // Stop a swinging leaf when it would intersect the player; never push through a wall.
-      const h = d.oct.capsuleIntersect(ctx.player);
+      const h = doorCollision(d, ctx.player);
       if (h && h.depth > 1e-6) {
         d.angle = old;
         refreshDoor(d);
-        ctx.status('Dörrens rörelse blockerad – backa undan.');
+        if (!d.blocked) {
+          ctx.finishDoorShadows?.();
+          ctx.status('Dörrens rörelse blockerad – backa undan.');
+        }
+        d.blocked = true;
       } else {
-        if (d.angle !== old) ctx.invalidateShadows?.();
-        if (Math.abs(d.target - d.angle) < 1e-7)
-          ctx.status(d.target === d.open ? 'Dörr öppen.' : 'Dörr stängd.');
+        d.blocked = false;
+        const done = Math.abs(d.target - d.angle) < 1e-7;
+        if (d.angle !== old) {
+          if (ctx.invalidateDoorShadows) ctx.invalidateDoorShadows(done);
+          else ctx.invalidateShadows?.();
+        }
+        if (done) ctx.status(d.target === d.open ? 'Dörr öppen.' : 'Dörr stängd.');
       }
     }
   }
 
-  Object.assign(ctx, { makeDoor, refreshDoor, animateDoors, useTarget });
+  Object.assign(ctx, { makeDoor, refreshDoor, doorCollision, animateDoors, useTarget });
 }

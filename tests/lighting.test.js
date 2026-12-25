@@ -194,3 +194,49 @@ test('cached shadow map renders once, coalesces changes and ignores camera movem
   assert.equal(shadowPasses,6);
   assert.equal(ctx.shadowMapUpdates,6);
 });
+
+test('door shadow passes are rate-limited, pending changes flush, and final poses update immediately', () => {
+  const {ctx,sun}=context();
+  let passes=0;
+  ctx.renderer.render=()=>{
+    if(ctx.renderer.shadowMap.enabled && ctx.renderer.shadowMap.needsUpdate){
+      passes++;
+      ctx.renderer.shadowMap.needsUpdate=false;
+      sun.shadow.needsUpdate=false;
+    }
+  };
+  ctx.world={};
+  ctx.sceneRecord={id:'a',lighting:{shadows:true}};
+  ctx.restoreLighting();
+  ctx.renderFrame(0);
+  for(let now=10; now<=250; now+=10){
+    for(let substep=0;substep<8;substep++) ctx.invalidateDoorShadows();
+    ctx.renderFrame(now);
+  }
+  assert.equal(passes,3); // initial, 100, 200
+  ctx.invalidateDoorShadows(true);
+  ctx.renderFrame(260);
+  assert.equal(passes,4);
+  ctx.renderFrame(275);
+  assert.equal(passes,4);
+  ctx.invalidateDoorShadows();
+  ctx.renderFrame(280);
+  assert.equal(passes,4);
+  ctx.finishDoorShadows();
+  ctx.renderFrame(290);
+  assert.equal(passes,5);
+  ctx.finishDoorShadows(); // No pending changes.
+  ctx.renderFrame(300);
+  assert.equal(passes,5);
+  ctx.invalidateDoorShadows();
+  ctx.renderFrame(310);
+  assert.equal(passes,5);
+  ctx.renderFrame(390); // Motion paused without a final event.
+  assert.equal(passes,6);
+  ctx.invalidateDoorShadows();
+  ctx.invalidateShadows(); // Other changes still take effect immediately.
+  ctx.renderFrame(400);
+  assert.equal(passes,7);
+  ctx.renderFrame(550);
+  assert.equal(passes,7);
+});
