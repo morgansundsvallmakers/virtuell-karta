@@ -1,6 +1,8 @@
 // collision subsystem. Dependencies are supplied by main.js through ctx.
 export function init(ctx) {
   function collision(c) {
+    const metrics = ctx.frameMetrics;
+    const start = metrics ? performance.now() : 0;
     let best = ctx.tree.capsuleIntersect(c);
     for (const item of ctx.placed.values()) {
       const h = item.oct?.capsuleIntersect(c);
@@ -9,6 +11,10 @@ export function init(ctx) {
     for (const d of ctx.doors) {
       const h = d.oct?.capsuleIntersect(c);
       if (h && (!best || h.depth > best.depth)) best = h;
+    }
+    if (metrics) {
+      metrics.collisionMs += performance.now() - start;
+      metrics.collisionCalls++;
     }
     return best;
   }

@@ -175,6 +175,8 @@ Demovärldarna (Demo och Alhambra) och den egna världen sparas separat. Alhambr
 
 Resurser per modell kan också öppnas för en enstaka kontroll utan att slå på den kontinuerliga diagnostiken.
 
+Tidmätningen visar genomsnitt per bildruta under cirka en sekund: bildintervall, fysik (inklusive dörrrörelser), kamera/vy, kapselkollisioner, rendering och övrigt (interaktion och strålningssimulering). Kapselkollision är en delmätning av spelarens kollisioner och ingår redan i fysik- och kameratiden; antalet anger anrop till den gemensamma kollisionsfunktionen, inte antal trianglar. Rendering (CPU) är tiden för renderingsanropet på CPU-sidan, inte en direkt mätning av GPU:ns arbete. Bildintervallet inkluderar även väntetid och annat webbläsararbete. Tidmätningen och kollisionsräkningen är avstängda när diagnostiken är av.
+
 För bästa prestanda:
 
 - Använd effektiv geometri och rimlig texturupplösning.

@@ -7,7 +7,8 @@ importkartan i `index.html`. Ingen byggprocess behövs för GitHub Pages.
 
 | Modul | Ansvar |
 | --- | --- |
-| `main.js` | Skapar det gemensamma kontextobjektet `ctx`, initierar moduler i ordning och kör renderingsslingan. |
+| `main.js` | Skapar det gemensamma kontextobjektet `ctx`, initierar moduler i ordning och schemalägger renderingsslingan. |
+| `frame.js` | Kör en bildruta: åtta fysiksteg i gångläge, en kamerauppdatering, interaktion och rendering. Valfri tidmätning. |
 | `renderer.js` | Scen, kamera, grundljus, renderer och översiktskontroller. |
 | `local-lights.js` | Förberett stöd för lokala punkt- och spotljus, metadata, instanstillstånd och resurser. |
 | `object-actions.js` | Gemensam E-dispatch för aktiverbara föremål (materialvariant eller ljuskälla). |

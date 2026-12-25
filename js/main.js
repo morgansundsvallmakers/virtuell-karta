@@ -12,8 +12,8 @@ $('panelToggle').onclick = () => {
 };
 import { init as init_renderer } from './renderer.js?v=lighting1';
 import { init as init_storage } from './storage.js?v=radiation1';
-import { init as init_collision } from './collision.js?v=refactor1';
-import { init as init_player } from './player.js?v=headbob1';
+import { init as init_collision } from './collision.js?v=perf1';
+import { init as init_player } from './player.js?v=perf1';
 import { init as init_doors } from './doors.js?v=local-lights3';
 import { init as init_controls } from './controls.js?v=mouse1';
 import { init as init_world } from './world.js?v=lighting1';
@@ -29,7 +29,8 @@ import { init as init_interaction } from './interaction.js?v=local-lights3';
 import { init as init_radiation } from './radiation.js?v=carry1';
 import { init as init_testLamp } from './test-lamp.js?v=local-lights3';
 import { init as init_modelProperties } from './model-properties.js?v=local-lights5';
-import { init as init_diagnostics } from './diagnostics.js?v=shadowcache1';
+import { init as init_diagnostics } from './diagnostics.js?v=perf1';
+import { runFrame } from './frame.js?v=perf1';
 const ctx = {
   THREE,
   GLTFLoader,
@@ -87,16 +88,7 @@ let last = performance.now();
 ctx.renderer.setAnimationLoop((now) => {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
-  if (ctx.world && ctx.mode === 'walk') {
-    for (let i = 0; i < 8; i++) {
-      ctx.animateDoors(dt / 8);
-      ctx.step(dt / 8);
-    }
-  } else if (ctx.mode === 'overview') ctx.orbit.update();
-  ctx.updateInteraction();
-  ctx.updateRadiation(now);
-  ctx.renderFrame();
-  ctx.diagnosticsFrame?.(now);
+  runFrame(ctx, now, dt);
 });
 addEventListener('resize', () => {
   ctx.camera.aspect = innerWidth / innerHeight;
@@ -104,4 +96,3 @@ addEventListener('resize', () => {
   ctx.renderer.setSize(innerWidth, innerHeight);
 });
 ctx.startScene(new URLSearchParams(location.search));
-

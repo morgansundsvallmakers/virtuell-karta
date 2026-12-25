@@ -6,12 +6,24 @@ export function init(ctx) {
   panel.setAttribute('role', 'region');
   panel.setAttribute('aria-label', 'Diagnostik');
   panel.style.cssText =
-    'position:fixed;top:8px;right:8px;z-index:3;max-width:min(290px,48vw);max-height:38dvh;overflow:hidden;padding:8px 10px;border-radius:8px;background:#18212aeb;color:white;font:11px/1.35 system-ui;pointer-events:none;white-space:pre-line;font-variant-numeric:tabular-nums';
+    'position:fixed;top:8px;right:8px;z-index:3;max-width:min(290px,48vw);max-height:60dvh;overflow:hidden;padding:8px 10px;border-radius:8px;background:#18212aeb;color:white;font:11px/1.35 system-ui;pointer-events:none;white-space:pre-line;font-variant-numeric:tabular-nums';
   document.body.append(panel);
   const fmt = (n) => Math.round(n).toLocaleString('sv-SE'),
     mib = (n) => (n / 1048576).toLocaleString('sv-SE', { maximumFractionDigits: 1 }) + ' MiB';
-  let start = 0,
+  const decimal = (n) =>
+      n.toLocaleString('sv-SE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+    ms = (n) => decimal(n) + ' ms';
+  const emptyTotals = () => ({
+    physicsMs: 0,
+    cameraMs: 0,
+    collisionMs: 0,
+    collisionCalls: 0,
+    renderMs: 0,
+    otherMs: 0
+  });
+  let start = null,
     frames = 0,
+    totals = emptyTotals(),
     lastShadowUpdates = 0;
   function memory(roots) {
     const geometries = new Set(),
@@ -156,16 +168,25 @@ export function init(ctx) {
       ]);
     tableHost.replaceChildren(table);
   }
-  function update(now) {
-    if (!start) { start = now; lastShadowUpdates = ctx.shadowMapUpdates || 0; }
+  function update(now, metrics) {
+    if (start === null) {
+      start = now;
+      lastShadowUpdates = ctx.shadowMapUpdates || 0;
+      return;
+    }
     frames++;
+    for (const key of Object.keys(totals)) totals[key] += metrics[key];
     const elapsed = now - start;
     if (elapsed < 1000) return;
     const fps = (frames * 1000) / elapsed;
-    const shadowUpdates = ((ctx.shadowMapUpdates || 0) - lastShadowUpdates) * 1000 / elapsed;
+    const shadowUpdates = (((ctx.shadowMapUpdates || 0) - lastShadowUpdates) * 1000) / elapsed;
     lastShadowUpdates = ctx.shadowMapUpdates || 0;
+    const avg = Object.fromEntries(
+      Object.entries(totals).map(([key, value]) => [key, value / frames])
+    );
     start = now;
     frames = 0;
+    totals = emptyTotals();
     const info = ctx.renderer.info,
       mem = memory([ctx.scene, ...[...ctx.modelCache.values()].map((e) => e.root)]),
       counts = new Map();
@@ -177,6 +198,11 @@ export function init(ctx) {
     const lines = [
       'Diagnostik',
       fmt(fps) + ' FPS · ' + fmt(info.render.calls) + ' renderingsanrop',
+      'Bildintervall: ' + ms(1000 / fps),
+      'Fysik: ' + ms(avg.physicsMs) + ' · kamera/vy: ' + ms(avg.cameraMs),
+      'Varav kapselkollision: ' + ms(avg.collisionMs) + ' (' + fmt(avg.collisionCalls) + ' anrop)',
+      'Rendering (CPU): ' + ms(avg.renderMs),
+      'Övrigt (CPU): ' + ms(avg.otherMs),
       'Renderade trianglar: ' + fmt(info.render.triangles),
       'Skuggkartor: ' + (ctx.renderer.shadowMap.enabled ? fmt(shadowUpdates) + '/s' : 'av'),
       'GPU-geometrier: ' +
@@ -206,8 +232,9 @@ export function init(ctx) {
     if (!enabled && detail.open) detail.close();
     button.textContent = 'Diagnostik: ' + (enabled ? 'på' : 'av');
     button.setAttribute('aria-pressed', String(enabled));
-    start = 0;
+    start = null;
     frames = 0;
+    totals = emptyTotals();
     ctx.diagnosticsFrame = enabled ? update : null;
     if (enabled) panel.textContent = 'Diagnostik\nSamlar mätvärden…';
   };

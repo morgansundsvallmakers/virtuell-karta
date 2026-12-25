@@ -17,13 +17,16 @@ export function init(ctx) {
   let zoomed = false;
   const bobControl = ctx.$('headBob');
   const bobKey = 'virtuell-karta.headBob';
-  let bobPhase = 0, bobAmount = 0;
+  let bobPhase = 0,
+    bobAmount = 0;
   try {
     const saved = localStorage.getItem(bobKey);
     if (['off', 'subtle', 'normal'].includes(saved)) bobControl.value = saved;
   } catch {}
   bobControl.onchange = () => {
-    try { localStorage.setItem(bobKey, bobControl.value); } catch {}
+    try {
+      localStorage.setItem(bobKey, bobControl.value);
+    } catch {}
     if (bobControl.value === 'off') bobAmount = 0;
   };
   function setZoom(value) {
@@ -83,37 +86,48 @@ export function init(ctx) {
     }
     player.copy(trial);
   }
-  function updateCamera(dt, distance, speed) {
-    const base = player.end.clone().addScaledVector(up, player.radius);
-    const desired = Number(keys.has('KeyT')) - Number(keys.has('KeyQ'));
-    const target = prone ? 0 : desired;
-    lean += ctx.THREE.MathUtils.clamp(target - lean, -6 * dt, 6 * dt);
-    const side = new ctx.THREE.Vector3(Math.cos(ctx.yaw), 0, -Math.sin(ctx.yaw));
-    // Sweep a small sphere from the head toward the desired camera position.
-    let fraction = 1;
-    const probe = new ctx.Capsule(base.clone(), base.clone(), 0.08);
-    // The eye is at the capsule top, so its baseline sphere can overlap a ceiling.
-    // Test lateral candidates only and fall back to the original eye position.
-    for (let i = 1; i <= 8; i++) {
-      const p = base.clone().addScaledVector(side, (0.2 * lean * i) / 8);
-      probe.start.copy(p);
-      probe.end.copy(p).y += 0.001;
-      const hit = ctx.collision(probe);
-      if (hit && hit.depth > 1e-6) {
-        fraction = (i - 1) / 8;
-        break;
-      }
-    }
-    ctx.camera.position.copy(base).addScaledVector(side, 0.2 * lean * fraction);
+  // Keep the bob phase/amplitude tied to actual movement on each physics step,
+  // but do not move the camera or query its collision until the frame is complete.
+  function updateBob(dt, distance, speed) {
     const moving = ctx.grounded && distance > 0.00001 && !prone && !zoomed;
     const running = speed > 3;
     const strength = bobControl.value === 'normal' ? 1 : bobControl.value === 'subtle' ? 0.5 : 0;
     const targetBob = moving ? strength * (running ? 0.04 : crouching ? 0.008 : 0.015) : 0;
     bobAmount += (targetBob - bobAmount) * (1 - Math.exp(-12 * dt));
     if (!strength) bobAmount = 0;
-    if (moving) bobPhase = (bobPhase + distance * 2 * Math.PI / (running ? 1.8 : 1.2)) % (2 * Math.PI);
+    if (moving)
+      bobPhase = (bobPhase + (distance * 2 * Math.PI) / (running ? 1.8 : 1.2)) % (2 * Math.PI);
+  }
+  function bobOffset() {
+    return bobAmount * (1 - Math.cos(bobPhase));
+  }
+  function updateCamera(dt) {
+    const base = player.end.clone().addScaledVector(up, player.radius);
+    const desired = Number(keys.has('KeyT')) - Number(keys.has('KeyQ'));
+    const target = prone ? 0 : desired;
+    lean += ctx.THREE.MathUtils.clamp(target - lean, -6 * dt, 6 * dt);
+    if (Math.abs(lean) < 1e-6) lean = 0;
+    ctx.camera.position.copy(base);
+    let fraction = 1;
+    // Do not probe a stationary eye. Only sweep the lateral offset when leaning
+    // (including the smooth return to center after releasing the key).
+    if (lean !== 0) {
+      const side = new ctx.THREE.Vector3(Math.cos(ctx.yaw), 0, -Math.sin(ctx.yaw));
+      const probe = new ctx.Capsule(base.clone(), base.clone(), 0.08);
+      for (let i = 1; i <= 8; i++) {
+        const p = base.clone().addScaledVector(side, (0.2 * lean * i) / 8);
+        probe.start.copy(p);
+        probe.end.copy(p).y += 0.001;
+        const hit = ctx.collision(probe);
+        if (hit && hit.depth > 1e-6) {
+          fraction = (i - 1) / 8;
+          break;
+        }
+      }
+      ctx.camera.position.addScaledVector(side, 0.2 * lean * fraction);
+    }
     // Downward-only offset keeps the eye below its normal collision height.
-    ctx.camera.position.y -= bobAmount * (1 - Math.cos(bobPhase));
+    ctx.camera.position.y -= bobOffset();
     ctx.camera.rotation.set(ctx.pitch, ctx.yaw, (-lean * fraction * Math.PI) / 15, 'YXZ');
   }
   ctx.jumpQueued = false;
@@ -265,9 +279,12 @@ export function init(ctx) {
     const contact = ctx.resolveCapsule(player);
     ctx.grounded = contact.floor && ctx.vy <= 0;
     if (ctx.grounded || (contact.ceiling && ctx.vy > 0)) ctx.vy = 0;
-    const distance = Math.min(horizontal.length(), Math.hypot(player.start.x - before.start.x, player.start.z - before.start.z));
-    updateCamera(dt, distance, speed);
-    if (ctx.camera.position.y < ctx.bounds.min.y - 5) reset();
+    const distance = Math.min(
+      horizontal.length(),
+      Math.hypot(player.start.x - before.start.x, player.start.z - before.start.z)
+    );
+    updateBob(dt, distance, speed);
+    if (player.end.y + player.radius - bobOffset() < ctx.bounds.min.y - 5) reset();
   }
 
   Object.assign(ctx, {
@@ -279,6 +296,7 @@ export function init(ctx) {
     overview,
     reset,
     step,
+    updateCamera,
     setMode,
     toggleCrouch,
     toggleProne,
