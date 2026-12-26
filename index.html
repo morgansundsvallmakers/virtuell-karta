@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>Virtuell karta</title>
-    <link rel="stylesheet" href="./style.css?v=headbob1" />
+    <link rel="stylesheet" href="./style.css?v=scenes2" />
     <script type="importmap">
       {
         "imports": {
@@ -28,6 +28,8 @@
           <div class="menuRow">
             <label class="file" for="file">Importera värld</label>
             <input id="file" type="file" accept=".glb,model/gltf-binary" />
+            <label class="file" for="newSceneFile">Ny scen från GLB</label>
+            <input id="newSceneFile" type="file" accept=".glb,model/gltf-binary" />
             <button id="local">Senaste egen värld</button>
             <button id="demo">Demo</button>
             <button id="alhambra">Alhambra</button>
@@ -37,6 +39,8 @@
             <input id="sceneFile" type="file" accept=".json" />
             <button id="exportScene">Exportera scen</button>
             <button id="saveScene">Spara scen</button>
+            <button id="sceneLibrary">Scenbibliotek</button>
+            <button id="portalEditor">Portaler</button>
           </div>
         </details>
         <details class="menuGroup">
@@ -276,7 +280,41 @@
       ><button id="doorAction" style="display: none">Använd (E)</button
       ><button id="heldAction" style="display: none">Använd i handen</button>
     </div>
-    <script type="module" src="./js/main.js?v=doorperf1"></script>
+    <dialog id="sceneLibraryDialog">
+      <h2>Scenbibliotek</h2>
+      <label>Scener <select id="savedSceneList" size="5"></select></label>
+      <button id="openSavedScene">Öppna vald scen</button>
+      <button id="deleteSavedScene">Radera vald scen</button>
+      <label>Namn <input id="sceneName" maxlength="100" /></label>
+      <button id="renameSavedScene">Byt namn på aktiv scen</button>
+      <button id="copySavedScene">Skapa kopia av aktiv scen</button>
+      <button id="exportSceneLibrary">Exportera hela scenbiblioteket</button>
+      <button id="closeSceneLibrary">Stäng</button>
+    </dialog>
+    <dialog id="portalDialog">
+      <h2>Portaler</h2>
+      <p>Stå på den plats där besökaren ska anlända. Portalen placeras framför dig.</p>
+      <label>Namn på ny portal <input id="portalNewName" maxlength="100" /></label>
+      <button id="portalAdd">Placera portal här</button>
+      <label>Portal <select id="portalList"></select></label>
+      <label>Namn <input id="portalName" maxlength="100" /></label>
+      <button id="portalRename">Byt namn</button>
+      <button id="portalDelete">Ta bort</button>
+      <label><input id="portalPreview" type="checkbox" /> Genomsiktlig portal (en destination i samma scen)</label>
+      <label>Destination <select id="portalDestination"></select></label>
+      <button id="portalConnect">Lägg till destination</button>
+      <label>Anslutningar <select id="portalLinks" size="4"></select></label>
+      <button id="portalDisconnect">Ta bort vald anslutning</button>
+      <p>Skapa en länk tillbaka i destinationsscenen om färden ska vara dubbelriktad.</p>
+      <button id="portalEditorClose">Stäng</button>
+    </dialog>
+    <dialog id="portalTravelDialog">
+      <h2>Välj destination</h2>
+      <select id="portalTravelList" size="5" aria-label="Destination"></select>
+      <button id="portalGo">Res</button>
+      <button id="portalTravelClose">Avbryt</button>
+    </dialog>
+    <script type="module" src="./js/main.js?v=scenes2"></script>
   </body>
 </html>
 

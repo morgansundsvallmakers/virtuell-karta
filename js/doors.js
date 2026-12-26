@@ -107,14 +107,18 @@ export function init(ctx) {
     ctx.world.updateMatrixWorld(true);
     hits =
       hits ||
-      doorRay.intersectObjects([ctx.world, ctx.objectRoot], true).filter((h) => {
-        let o = h.object;
-        while (o) {
-          if (!o.visible) return false;
-          o = o.parent;
-        }
-        return true;
-      });
+      doorRay
+        .intersectObjects([ctx.world, ctx.objectRoot, ctx.portalRoot].filter(Boolean), true)
+        .filter((h) => {
+          let o = h.object;
+          while (o) {
+            if (!o.visible) return false;
+            o = o.parent;
+          }
+          return true;
+        });
+    const portal = ctx.portalTarget?.(hits[0]);
+    if (portal) return portal;
     const target = hits[0]?.distance <= 2.5 ? objectActionTarget(ctx, hits[0]) : null;
     if (target) return target;
     let selected = null;
@@ -163,9 +167,13 @@ export function init(ctx) {
     return selected ? { door: selected, node: selected.node } : null;
   }
   function toggleDoor() {
-    if (ctx.busy) return;
+    if (ctx.busy || ctx.portalDialogOpen?.()) return;
     const target = useTarget();
     if (!target) return;
+    if (target.portal) {
+      ctx.guard(() => ctx.activatePortal(target.portal));
+      return;
+    }
     if (target.item) {
       activateObject(ctx, target);
       return;

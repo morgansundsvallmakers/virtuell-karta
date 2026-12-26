@@ -93,3 +93,24 @@ Prettier är endast ett utvecklingsverktyg. Vid nya releaser måste
 versionsparametrarna i HTML och modulimporter uppdateras där filer ändrats,
 för att undvika att gamla versioner blandas i webbläsarens cache.
 
+
+## Scener och portaler
+
+- `scene-library.js`: öppna, kopiera och döpa om scener. Scenbyte frigör
+  föremål, basgeometri och kollisionsoktträd före inläsning av destinationen.
+  Vid misslyckad inläsning återställs källscenen om dess data går att läsa.
+- `scene-library-ui.js`: scenval, kopiering, namngivning och borttagning.
+- `scene-files.js`: kompatibel enskild scenexport och biblioteksexport. En
+  uppsättning modell-ID:n används för att undvika dubbla binärdata i exporten.
+  Import tilldelar nya scen-ID:n och översätter interna portallänkar.
+- `portal-data.js` normaliserar scenens portalposter. `portals.js` skapar små
+  delade Three.js-markeringar och hanterar redigering och destinationsval.
+- `portal-view.js`: valfri enkel genomsiktlig portal inom samma scen med
+  transformerad kamera och klippplan. Högst en 640-pixelsyta, ingen rekursion;
+  resursen frigörs när ingen förhandsvisning är synlig.
+- IndexedDB behöver ingen schemaändring. Nyckeln `activeSceneId` i
+  `world` styr återstart. Scen-ID:n och portal-ID:n används tillsammans.
+  `commitSceneRecords` skriver scenposterna och aktivt ID atomiskt vid
+  scenöverföring av ett bärbart föremål. Grundmodellens dörrlägen sparas vid
+  scenbyte och explicit sparning. Kollisionskontroll av ankomst använder en
+  stående kapsel, golvkontakt och kontroll av slutna solider.

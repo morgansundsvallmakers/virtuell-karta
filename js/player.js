@@ -171,6 +171,72 @@ export function init(ctx) {
     ctx.camera.position.copy(ctx.spawn);
     ctx.camera.rotation.set(0, 0, 0, 'YXZ');
   }
+  // Ordinary collision queries are one-sided. Reject arrival inside a closed
+  // solid even when the capsule is entirely behind its outward-facing faces.
+  function insideSolid(tree, point) {
+    if (!tree?.getRayTriangles || (tree.bounds && !tree.bounds.containsPoint(point))) return false;
+    const ray = new ctx.THREE.Ray(),
+      hit = new ctx.THREE.Vector3(),
+      normal = new ctx.THREE.Vector3();
+    ray.origin.copy(point);
+    for (const [x, z] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1]
+    ]) {
+      ray.direction.set(x, 0, z);
+      const triangles = [];
+      tree.getRayTriangles(ray, triangles);
+      let nearest = Infinity,
+        outward = false;
+      for (const triangle of triangles) {
+        const p = ray.intersectTriangle(triangle.a, triangle.b, triangle.c, false, hit);
+        if (!p) continue;
+        const distance = p.distanceToSquared(point);
+        if (distance < nearest) {
+          nearest = distance;
+          outward = triangle.getNormal(normal).dot(ray.direction) > 0;
+        }
+      }
+      if (!outward) return false;
+    }
+    return true;
+  }
+  // Arrival is a standing capsule with a small floor clearance.
+  function arriveAt(position, yaw = 0, { preserveKeys = false } = {}) {
+    if (
+      !Array.isArray(position) ||
+      position.length !== 3 ||
+      !position.every(Number.isFinite) ||
+      !Number.isFinite(yaw)
+    )
+      throw Error('Ogiltig ankomstpunkt.');
+    const point = new ctx.THREE.Vector3(...position);
+    const trial = new ctx.Capsule(
+      point.clone().add(new ctx.THREE.Vector3(0, radius - eye, 0)),
+      point.clone().add(new ctx.THREE.Vector3(0, -radius, 0)),
+      radius
+    );
+    const hit = ctx.collision(trial);
+    const center = trial.getCenter(new ctx.THREE.Vector3());
+    if (
+      (hit && hit.depth > 0.001) ||
+      insideSolid(ctx.tree, center) ||
+      [...ctx.placed.values()].some((item) => insideSolid(item.oct, center))
+    )
+      throw Error('Ankomsten är blockerad.');
+    const floor = trial.clone().translate(new ctx.THREE.Vector3(0, -0.18, 0));
+    const contact = ctx.collision(floor);
+    if (!contact || contact.normal.y < 0.55) throw Error('Ankomstpunkten saknar golv.');
+    const original = ctx.spawn.clone();
+    ctx.spawn.copy(point);
+    reset();
+    ctx.spawn.copy(original);
+    ctx.yaw = yaw;
+    ctx.camera.rotation.set(0, yaw, 0, 'YXZ');
+    if (!preserveKeys) ctx.keys?.clear();
+  }
   function walk() {
     if (!ctx.world) return;
     setMode('walk');
@@ -308,6 +374,7 @@ export function init(ctx) {
     walk,
     overview,
     reset,
+    arriveAt,
     step,
     updateCamera,
     setMode,

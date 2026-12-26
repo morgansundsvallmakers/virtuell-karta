@@ -354,3 +354,12 @@ button {
 }
 .lightVector label { display: grid; min-width: 0; gap: 3px; }
 .lightVector input { width: 100%; box-sizing: border-box; }
+
+#sceneLibraryDialog, #portalDialog, #portalTravelDialog {
+  color: #fff; background: #25323d; border: 1px solid #71808e; border-radius: 10px;
+  width: min(460px, 90vw); max-height: 85dvh; overflow: auto;
+}
+#sceneLibraryDialog label, #portalDialog label { display: block; margin: .7rem 0 .25rem; }
+#sceneLibraryDialog select, #portalDialog select, #portalTravelDialog select { display: block; width: 100%; }
+#sceneLibraryDialog input, #portalDialog input { display: block; max-width: 100%; }
+#sceneLibraryDialog button, #portalDialog button, #portalTravelDialog button { margin: .2rem; }

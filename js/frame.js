@@ -7,10 +7,11 @@ export function runFrame(ctx, now, dt) {
   ctx.frameMetrics = metrics;
   let start = metrics ? performance.now() : 0;
   try {
-    if (ctx.world && ctx.mode === 'walk') {
+    if (ctx.world && ctx.mode === 'walk' && !ctx.busy && !ctx.portalDialogOpen?.()) {
       for (let i = 0; i < 8; i++) {
         ctx.animateDoors(dt / 8);
         ctx.step(dt / 8);
+        ctx.checkPortalCrossing?.();
       }
       if (metrics) {
         const end = performance.now();
@@ -33,6 +34,7 @@ export function runFrame(ctx, now, dt) {
       start = end;
     }
     // This measures elapsed CPU-side render submission, not GPU completion.
+    ctx.renderPortalView?.();
     ctx.renderFrame();
     if (metrics) metrics.renderMs = performance.now() - start;
   } finally {

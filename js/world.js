@@ -78,6 +78,15 @@ export function init(ctx) {
     );
   }
 
-  Object.assign(ctx, { load });
+  function unloadWorld() {
+    if (ctx.world) {
+      ctx.scene.remove(ctx.world);
+      ctx.disposeGraph(ctx.world);
+    }
+    ctx.world = ctx.tree = ctx.bounds = null;
+    ctx.doors = [];
+    ctx.roofs = [];
+    ctx.invalidateShadows?.();
+  }
+  Object.assign(ctx, { load, unloadWorld });
 }
-

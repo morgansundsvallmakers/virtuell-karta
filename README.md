@@ -217,3 +217,44 @@ Exempel på möjliga framtida tillämpningar är virtuella utbildningsövningar,
 
 Applikationen är fortfarande under utveckling. Den är inte avsedd att ersätta professionella mät-, säkerhets- eller utbildningssystem utan särskild validering.
 
+
+## Scenbibliotek och portaler
+
+Under **Värld och scen → Scenbibliotek** kan du öppna, döpa om och kopiera sparade
+scener. En kopia delar grundmodell och föremålsmodeller med originalet men har egna
+placeringar, portalinställningar och miljö. Import av en JSON-scen lägger till en
+ny scen. Import av en GLB byter grundmodell i den aktiva egna scenen och behåller
+dess föremål. Välj **Ny scen från GLB** för att skapa en separat, omöblerad scen. Äldre
+sparade egna världar och demolägen är fortfarande åtkomliga.
+
+### Koppla ihop scener
+
+1. Välj Byggläge och stå på golvet där besökaren ska anlända, riktad mot öppningen.
+2. Öppna **Värld och scen → Portaler**, namnge och placera en portal.
+   En enkel markering skapas knappt en meter framför spelaren.
+3. Gör motsvarande i destinationsscenen. Öppna sedan den första scenen och lägg
+   till destinationsportalen i dess anslutningar. Lägg till en omvänd länk om
+   du vill kunna resa tillbaka.
+4. Sikta på markeringen och tryck E (eller Portal på pekskärm), välj destination
+   och tryck Res. Det kan användas som destinationsväljare i en hiss.
+5. Ett flyttbart, redan placerat föremål som hålls i handen följer med vid resan.
+   Ändringar i båda scenerna sparas tillsammans.
+
+En portal med **Genomsiktlig portal** aktiverad och exakt en destination i samma
+scen visar en perspektivförhandsvisning och kan passeras till fots. Funktionen
+är experimentell. Den använder högst en extra renderingspassage och en
+renderingsyta på högst 640 × 640 pixlar. Förhandsvisningen har ingen rekursion.
+Övergången använder en säker ankomstpunkt och kan därför ha ett litet hopp i
+kamerapositionen. Portaler mellan separata scener använder destinationsväljaren
+och håller endast en komplett scen aktiv. Ingen särskild animerad hisskorg
+krävs eller ingår.
+
+Spara/exportera den aktiva scenen som tidigare eller välj **Exportera hela
+scenbiblioteket** för en JSON-fil med alla sparade scener och en kopia av varje
+refererad modell. Import av ett bibliotek ger nya scen-ID:n och återställer
+länkarna mellan de importerade scenerna. Enstaka exporter behåller sina
+portalreferenser, men externa destinationer måste finnas lokalt.
+
+Scenbiblioteket lagras i webbläsarens IndexedDB. Exportera regelbundet
+säkerhetskopior innan du rensar webbläsardata. Raderade scener kan lämna modeller
+i biblioteket, som kan rensas med dess befintliga funktion för oanvända modeller.

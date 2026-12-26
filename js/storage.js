@@ -66,6 +66,47 @@ export function init(ctx) {
     putRecord = (s, v) => (s === 'models' ? putModel(v) : storeOp(s, 'readwrite', (o) => o.put(v))),
     allRecords = (s) => storeOp(s, 'readonly', (o) => o.getAll());
 
+  // Atomically save both sides of a transfer and the active-scene pointer.
+  async function commitSceneRecords(records, activeId) {
+    const d = await db();
+    return new Promise((ok, no) => {
+      const t = d.transaction(['scenes', 'world'], 'readwrite');
+      for (const record of records) t.objectStore('scenes').put(record);
+      t.objectStore('world').put(activeId, 'activeSceneId');
+      t.oncomplete = () => {
+        d.close();
+        ok();
+      };
+      t.onabort = t.onerror = () => {
+        d.close();
+        no(t.error || Error('Scenbytet kunde inte sparas.'));
+      };
+    });
+  }
+  async function deleteSavedScene(id, activeId) {
+    if (id === activeId) throw Error('Byt scen innan du raderar den aktiva scenen.');
+    const d = await db();
+    return new Promise((ok, no) => {
+      const t = d.transaction(['scenes', 'world'], 'readwrite');
+      t.objectStore('scenes').delete(id);
+      const worlds = t.objectStore('world');
+      if (id === 'current') worlds.delete('latest');
+      const pointer = worlds.get('activeSceneId');
+      pointer.onsuccess = () => {
+        if (pointer.result === id) worlds.put(activeId || 'current', 'activeSceneId');
+      };
+      t.oncomplete = () => {
+        d.close();
+        ok();
+      };
+      t.onabort = t.onerror = () => {
+        d.close();
+        no(t.error || Error('Scenen kunde inte raderas.'));
+      };
+    });
+  }
+  const getActiveSceneId = () => getRecord('world', 'activeSceneId');
+
   // Model payload and catalog entry are committed together.
   async function putModel(m) {
     if (!m.data) throw Error('Modelldata saknas.');
@@ -150,6 +191,9 @@ export function init(ctx) {
   Object.assign(ctx, {
     db,
     save,
+    commitSceneRecords,
+    getActiveSceneId,
+    deleteSavedScene,
     getRecord,
     putRecord,
     allRecords,

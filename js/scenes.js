@@ -1,8 +1,5 @@
-import { normalizeCollisionType } from './collision-shapes.js?v=collision1';
-import { normalizeLight, instanceLightState } from './local-lights.js?v=local-lights3';
-import { normalizeLighting } from './lighting.js?v=shadowcache1';
-import { normalizeEnvironment } from './environment.js?v=lighting1';
-import { radiationProperties } from './radiation.js?v=radiation1';
+import { initSceneLibrary } from './scene-library.js?v=scenes2';
+import { initSceneFiles } from './scene-files.js?v=scenes2';
 // scenes subsystem. Dependencies are supplied by main.js through ctx.
 export function init(ctx) {
   // The demo has its own persistent scene. Never change the private "latest" world.
@@ -23,6 +20,11 @@ export function init(ctx) {
   async function latest({ optional = false } = {}) {
     if (optional && ctx.world) return;
     await ctx.libraryReady;
+    const selected = await ctx.getActiveSceneId?.();
+    if (selected) {
+      const record = await ctx.getRecord('scenes', selected);
+      if (record?.baseId) return ctx.openSavedScene(selected);
+    }
     const data = await ctx.getRecord('world', 'latest');
     if (!data) {
       if (optional) return;
@@ -31,6 +33,8 @@ export function init(ctx) {
     await ctx.load(data);
     try {
       await restoreScene(data);
+      restoreDoors(ctx.sceneRecord);
+      ctx.refreshPortals?.();
     } catch (e) {
       // Do not allow a partially restored scene to overwrite the saved scene.
       ctx.sceneRecord = null;
@@ -50,6 +54,8 @@ export function init(ctx) {
   const alhambra = () => loadDemo(ALHAMBRA);
   async function loadDemo(config) {
     await ctx.libraryReady;
+    if (ctx.pending) throw Error('Ställ ned eller avbryt föremålet först.');
+    if (ctx.sceneRecord && ctx.commitSceneRecords) await persist();
     let base = ctx.models.get(config.assetId);
     if (!base) {
       const res = await fetch(config.url);
@@ -79,6 +85,8 @@ export function init(ctx) {
       throw e;
     }
     ctx.sceneRecord = saved;
+    restoreDoors(saved);
+    ctx.refreshPortals?.();
     await ctx.restoreEnvironment();
     await persist();
     ctx.refreshModels();
@@ -96,7 +104,7 @@ export function init(ctx) {
       await ctx.libraryReady;
       // Replace only the private base model and keep its existing placements.
       await ctx.load(data);
-      if (ctx.sceneRecord?.id !== 'current') {
+      if (!ctx.sceneRecord || ctx.sceneRecord.id.startsWith('demo-')) {
         const old = await ctx.getRecord('scenes', 'current');
         ctx.clearObjects();
         ctx.sceneRecord = old || { id: 'current', name: 'Min värld', objects: [] };
@@ -104,13 +112,60 @@ export function init(ctx) {
       }
       await ctx.restoreEnvironment();
       await replaceBase(data, f.name);
-      await ctx.save(data);
+      if (ctx.sceneRecord.id === 'current') await ctx.save(data);
+      await ctx.commitSceneRecords?.([snapshot()], ctx.sceneRecord.id);
+      ctx.refreshPortals?.();
       ctx.status('Egen värld inläst och sparad.');
     });
 
+  ctx.$('newSceneFile').onchange = () =>
+    ctx.guard(async () => {
+      const input = ctx.$('newSceneFile'),
+        file = input.files[0];
+      input.value = '';
+      if (!file) return;
+      if (ctx.pending) throw Error('Ställ ned eller avbryt föremålet först.');
+      await ctx.libraryReady;
+      if (ctx.sceneRecord) await persist();
+      const data = await file.arrayBuffer();
+      const base = await ctx.asset(data, file.name, 'world');
+      const record = {
+        id: ctx.uid(),
+        name: file.name.replace(/\.glb$/i, ''),
+        baseId: base.id,
+        objects: [],
+        portals: []
+      };
+      await ctx.putRecord('scenes', record);
+      try {
+        await ctx.openSavedScene(record.id);
+      } catch (e) {
+        // Bad files do not leave a broken scene entry. Unused model data can
+        // be reclaimed using the same library housekeeping as other imports.
+        await ctx.deleteSavedScene(record.id, ctx.sceneRecord?.id);
+        throw e;
+      }
+    });
+
+  function restoreDoors(record) {
+    for (const [i, door] of (ctx.doors || []).entries()) {
+      const state = record?.doorStates?.[i];
+      if (!state || state.name !== door.node.name || !Number.isFinite(state.angle)) continue;
+      door.angle = Math.max(
+        Math.min(door.closed, door.open),
+        Math.min(Math.max(door.closed, door.open), state.angle)
+      );
+      door.target = door.angle;
+      ctx.refreshDoor(door);
+    }
+    ctx.invalidateShadows?.();
+  }
   function snapshot() {
     return {
       ...ctx.sceneRecord,
+      ...(ctx.doors
+        ? { doorStates: ctx.doors.map((d) => ({ name: d.node.name, angle: d.angle })) }
+        : {}),
       objects: [...ctx.placed.values()].map(
         ({ id, modelId, position, rotation, variant, lightOn }) => ({
           id,
@@ -133,8 +188,9 @@ export function init(ctx) {
     const base = await ctx.asset(data, name, 'world');
     ctx.sceneRecord = {
       ...(ctx.sceneRecord || { name: 'Min värld' }),
-      id: 'current',
-      baseId: base.id
+      id: ctx.sceneRecord?.id || 'current',
+      baseId: base.id,
+      doorStates: []
     };
     await persist();
   }
@@ -161,134 +217,16 @@ export function init(ctx) {
       await persist();
       ctx.status('Scenen sparad lokalt.');
     });
-  function encodeBytes(data) {
-    const a = new Uint8Array(data);
-    let s = '';
-    for (let i = 0; i < a.length; i += 16384) s += String.fromCharCode(...a.subarray(i, i + 16384));
-    return btoa(s);
-  }
-  ctx.$('exportScene').onclick = () =>
-    ctx.guard(async () => {
-      await persist();
-      const ids = new Set([
-        ctx.sceneRecord.baseId,
-        ...ctx.sceneRecord.objects.map((o) => o.modelId)
-      ]);
-      const assets = [];
-      for (const id of ids) {
-        const m = ctx.models.get(id);
-        if (!m) throw Error('Modell saknas: ' + id);
-        const { size, ...meta } = m;
-        assets.push({ ...meta, data: encodeBytes(await ctx.modelData(id)) });
-      }
-      const blob = new Blob(
-        [
-          JSON.stringify({
-            format: 'virtuell-karta-scene',
-            version: 1,
-            scene: ctx.sceneRecord,
-            models: assets
-          })
-        ],
-        { type: 'application/json' }
-      );
-      const url = URL.createObjectURL(blob),
-        a = document.createElement('a');
-      a.href = url;
-      a.download = 'virtuell-scen.json';
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    });
-  ctx.$('sceneFile').onchange = () =>
-    ctx.guard(async () => {
-      const f = ctx.$('sceneFile').files[0];
-      ctx.$('sceneFile').value = '';
-      if (!f) return;
-      const p = JSON.parse(await f.text());
-      if (
-        p.format !== 'virtuell-karta-scene' ||
-        p.version !== 1 ||
-        !Array.isArray(p.models) ||
-        !Array.isArray(p.scene?.objects)
-      )
-        throw Error('Okänt scenformat.');
-      const environment = normalizeEnvironment(p.scene.environment);
-      const lighting = normalizeLighting(p.scene.lighting);
-      const incoming = new Map();
-      for (const m of p.models) {
-        if (
-          typeof m.id !== 'string' ||
-          typeof m.name !== 'string' ||
-          !['world', 'object'].includes(m.kind) ||
-          incoming.has(m.id)
-        )
-          throw Error('Ogiltig modell.');
-        const data = Uint8Array.from(atob(m.data), (c) => c.charCodeAt(0)).buffer;
-        const validated = await new ctx.GLTFLoader().parseAsync(data.slice(0), '');
-        ctx.disposeGraph(validated.scene);
-        const light =
-          m.kind === 'object'
-            ? normalizeLight(
-                m.light === undefined ? validated.parser?.json?.extras?.virtualLight : m.light
-              )
-            : null;
-        incoming.set(m.id, {
-          id: ctx.uid(),
-          name: m.name,
-          kind: m.kind,
-          data,
-          portable: typeof m.portable === 'boolean' ? m.portable : undefined,
-          placementType: ctx.placementType(m),
-          ...(m.kind === 'object'
-            ? { collisionType: normalizeCollisionType(m.collisionType) }
-            : {}),
-          hiddenInteraction: m.hiddenInteraction === true,
-          ...radiationProperties(m),
-          ...(light ? { light } : {})
-        });
-      }
-      const base = incoming.get(p.scene.baseId);
-      if (base?.kind !== 'world') throw Error('Grundmodell saknas.');
-      const recs = p.scene.objects.map((o) => {
-        const m = incoming.get(o.modelId);
-        if (
-          m?.kind !== 'object' ||
-          !Array.isArray(o.position) ||
-          o.position.length !== 3 ||
-          !o.position.every(Number.isFinite) ||
-          !Number.isFinite(o.rotation)
-        )
-          throw Error('Ogiltig föremålsplacering.');
-        const lightOn = instanceLightState(m, o.lightOn);
-        return {
-          id: ctx.uid(),
-          modelId: m.id,
-          position: o.position,
-          rotation: o.rotation,
-          variant: Number.isInteger(o.variant) && o.variant >= 0 ? o.variant : 0,
-          ...(typeof lightOn === 'boolean' ? { lightOn } : {})
-        };
-      });
-      await ctx.load(base.data);
-      ctx.clearObjects();
-      for (const m of incoming.values()) {
-        await ctx.putRecord('models', m);
-        ctx.models.set(m.id, ctx.modelMeta(m));
-      }
-      ctx.sceneRecord = {
-        id: 'current',
-        name: String(p.scene.name || 'Importerad scen'),
-        baseId: base.id,
-        environment,
-        lighting
-      };
-      await ctx.restoreEnvironment();
-      for (const rec of recs) await ctx.makeInstance(rec);
-      await persist();
-      await ctx.save(base.data);
-      ctx.refreshModels();
-      ctx.status('Scen importerad och sparad.');
-    });
-
-  Object.assign(ctx, { latest, demo, alhambra, startScene, persist, replaceBase, restoreScene });
+  initSceneFiles(ctx, { snapshot, restoreDoors });
+  initSceneLibrary(ctx, { snapshot, restoreDoors });
+  Object.assign(ctx, {
+    latest,
+    demo,
+    alhambra,
+    startScene,
+    persist,
+    replaceBase,
+    restoreScene,
+    snapshotScene: snapshot
+  });
 }

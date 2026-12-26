@@ -11,12 +11,12 @@ $('panelToggle').onclick = () => {
   $('panelToggle').setAttribute('aria-expanded', String(!closed));
 };
 import { init as init_renderer } from './renderer.js?v=lighting1';
-import { init as init_storage } from './storage.js?v=radiation1';
+import { init as init_storage } from './storage.js?v=scenes2';
 import { init as init_collision } from './collision.js?v=doorperf1';
-import { init as init_player } from './player.js?v=stairs2';
-import { init as init_doors } from './doors.js?v=doorperf1';
+import { init as init_player } from './player.js?v=scenes2';
+import { init as init_doors } from './doors.js?v=scenes2';
 import { init as init_controls } from './controls.js?v=mouse1';
-import { init as init_world } from './world.js?v=lighting1';
+import { init as init_world } from './world.js?v=scenes2';
 import { init as init_variants } from './variants.js?v=lighting1';
 import { init as init_cache } from './model-cache.js?v=collision1';
 import { init as init_objects } from './objects.js?v=collision1';
@@ -24,13 +24,15 @@ import { init as init_library } from './library.js?v=local-lights3';
 import { init as init_localLights } from './local-lights.js?v=local-lights5';
 import { init as init_lighting } from './lighting.js?v=doorperf1';
 import { init as init_environment } from './environment.js?v=lighting1';
-import { init as init_scenes } from './scenes.js?v=collision1';
-import { init as init_interaction } from './interaction.js?v=local-lights3';
+import { init as init_scenes } from './scenes.js?v=scenes2';
+import { initSceneLibraryUI } from './scene-library-ui.js?v=scenes2';
+import { initPortals } from './portals.js?v=scenes2';
+import { init as init_interaction } from './interaction.js?v=scenes2';
 import { init as init_radiation } from './radiation.js?v=carry1';
 import { init as init_testLamp } from './test-lamp.js?v=local-lights3';
 import { init as init_modelProperties } from './model-properties.js?v=collision1';
 import { init as init_diagnostics } from './diagnostics.js?v=perf1';
-import { runFrame } from './frame.js?v=perf1';
+import { runFrame } from './frame.js?v=scenes2';
 const ctx = {
   THREE,
   GLTFLoader,
@@ -78,6 +80,8 @@ init_library(ctx);
 init_lighting(ctx);
 init_environment(ctx);
 init_scenes(ctx);
+initSceneLibraryUI(ctx);
+initPortals(ctx);
 init_interaction(ctx);
 init_modelProperties(ctx);
 init_testLamp(ctx);

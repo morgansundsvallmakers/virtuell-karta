@@ -79,7 +79,8 @@ export function init(ctx) {
     ctx.syncPortable();
   };
   function updateInteraction() {
-    const active = !!ctx.world && ctx.mode === 'walk' && !!ctx.sceneRecord;
+    const active =
+      !!ctx.world && ctx.mode === 'walk' && !!ctx.sceneRecord && !ctx.portalDialogOpen?.();
     const hud = ctx.$('objectHud');
     ctx.$('aim').hidden = !active;
     hud.hidden = true;
@@ -108,7 +109,9 @@ export function init(ctx) {
     const hidden = (item) =>
       !ctx.building && ctx.models.get(item?.modelId)?.hiddenInteraction === true;
     useBtn.disabled = !canUse || ctx.busy;
-    if (target?.action === 'light') useBtn.textContent = target.item.lightOn ? 'Släck (E)' : 'Tänd (E)';
+    if (target?.portal) useBtn.textContent = 'Portal (E)';
+    if (target?.action === 'light')
+      useBtn.textContent = target.item.lightOn ? 'Släck (E)' : 'Tänd (E)';
     if (ctx.pending) {
       const placing = ctx.pending.placing;
       const valid = placing ? updatePlacement() : false;
@@ -138,7 +141,7 @@ export function init(ctx) {
     useBtn.disabled = !canUse || ctx.busy;
   }
   async function act() {
-    if (ctx.mode !== 'walk' || !ctx.world) return;
+    if (ctx.mode !== 'walk' || !ctx.world || ctx.portalDialogOpen?.()) return;
     updateInteraction();
     if (!ctx.pending) {
       if (allowed(ctx.aimed)) await hold(ctx.aimed.modelId, ctx.aimed, ctx.aimed.rotation);
@@ -219,5 +222,5 @@ export function init(ctx) {
     }
   });
   setBuild(false);
-  Object.assign(ctx, { info, cancelObject, guard, updateInteraction, useHeld });
+  Object.assign(ctx, { info, cancelObject, guard, updateInteraction, useHeld, holdObject: hold });
 }
