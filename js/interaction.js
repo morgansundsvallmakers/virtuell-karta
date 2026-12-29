@@ -121,7 +121,7 @@ export function init(ctx) {
         outline.visible = true;
         outline.material.color.setHex(0x75d8ff);
       }
-      btn.textContent = placing ? 'Placera (F)' : 'Ställ ned (F)';
+      btn.textContent = placing ? 'Placera (F)' : 'Ned (F)';
       btn.disabled = ctx.busy || (placing && !valid);
       return;
     }
@@ -136,7 +136,7 @@ export function init(ctx) {
       outline.visible = true;
       outline.material.color.setHex(0x75d8ff);
     }
-    btn.textContent = 'Plocka upp (F)';
+    btn.textContent = 'Ta (F)';
     btn.disabled = !canPick || ctx.busy;
     useBtn.disabled = !canUse || ctx.busy;
   }

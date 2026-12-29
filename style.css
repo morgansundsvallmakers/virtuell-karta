@@ -131,9 +131,9 @@ button {
   }
   #actions button {
     height: 38px;
-    min-width: 72px;
+    min-width: 64px;
     margin: 0;
-    padding: 4px 6px;
+    padding: 4px 4px;
     font-size: 12px;
   }
   #panel {
