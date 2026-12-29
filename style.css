@@ -366,3 +366,30 @@ button {
 #sceneLibraryDialog select, #portalDialog select, #portalTravelDialog select { display: block; width: 100%; }
 #sceneLibraryDialog input, #portalDialog input { display: block; max-width: 100%; }
 #sceneLibraryDialog button, #portalDialog button, #portalTravelDialog button { margin: .2rem; }
+
+/* Translucent touch controls, without fading active labels. */
+@media (pointer: coarse) {
+  #pad button,
+  #actions button {
+    background: rgba(52, 67, 81, 0.65);
+    border-color: rgba(113, 128, 142, 0.8);
+    text-shadow: 0 1px 2px #0009;
+  }
+  #actions button[aria-pressed='true'] {
+    background: rgba(53, 110, 133, 0.65);
+  }
+  #pad button:active:not(:disabled),
+  #actions button:active:not(:disabled) {
+    background: #344351;
+  }
+  #actions button[aria-pressed='true']:active:not(:disabled) {
+    background: #356e85;
+  }
+  #pad button:disabled,
+  #actions button:disabled {
+    background: rgba(52, 67, 81, 0.25);
+    border-color: rgba(113, 128, 142, 0.35);
+    color: rgba(255, 255, 255, 0.65);
+    opacity: 1;
+  }
+}
