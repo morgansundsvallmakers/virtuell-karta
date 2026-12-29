@@ -112,12 +112,12 @@ button {
 @media (max-width: 620px) {
   #pad {
     left: max(12px, env(safe-area-inset-left));
-    grid-template-columns: repeat(3, clamp(34px, 13vw, 55px));
+    grid-template-columns: repeat(3, clamp(38px, 10.5vw, 46px));
     gap: 3px;
   }
   #pad button {
     margin: 0;
-    height: clamp(40px, 13vw, 52px);
+    height: clamp(40px, 10.5vw, 46px);
     padding: 0;
   }
   #actions {
@@ -127,13 +127,14 @@ button {
     max-height: calc(100dvh - 30px);
     max-width: 52vw;
     align-items: stretch;
-    gap: 4px;
+    gap: 3px;
   }
   #actions button {
-    height: 44px;
-    min-width: 76px;
+    height: 38px;
+    min-width: 72px;
     margin: 0;
-    padding: 5px 8px;
+    padding: 4px 6px;
+    font-size: 12px;
   }
   #panel {
     max-height: 55dvh;
@@ -148,8 +149,10 @@ button {
     gap: 3px;
   }
   #actions button {
-    height: 36px;
+    height: 32px;
     margin: 0;
+    padding: 3px 6px;
+    font-size: 12px;
   }
   #panel {
     max-width: min(620px, 85vw);
