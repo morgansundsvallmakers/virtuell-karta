@@ -35,7 +35,8 @@ export function runFrame(ctx, now, dt) {
     }
     // This measures elapsed CPU-side render submission, not GPU completion.
     ctx.renderPortalView?.();
-    ctx.renderFrame();
+    if (ctx.renderWithObjectCulling) ctx.renderWithObjectCulling(() => ctx.renderFrame());
+    else ctx.renderFrame();
     if (metrics) metrics.renderMs = performance.now() - start;
   } finally {
     ctx.frameMetrics = null;

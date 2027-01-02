@@ -31,8 +31,9 @@ import { init as init_interaction } from './interaction.js?v=compact-touch2';
 import { init as init_radiation } from './radiation.js?v=carry1';
 import { init as init_testLamp } from './test-lamp.js?v=local-lights3';
 import { init as init_modelProperties } from './model-properties.js?v=collision1';
-import { init as init_diagnostics } from './diagnostics.js?v=perf1';
-import { runFrame } from './frame.js?v=scenes2';
+import { init as init_diagnostics } from './diagnostics.js?v=culling1';
+import { runFrame } from './frame.js?v=culling1';
+import { init as init_objectCulling } from './object-culling.js?v=1';
 const ctx = {
   THREE,
   GLTFLoader,
@@ -86,6 +87,7 @@ init_interaction(ctx);
 init_modelProperties(ctx);
 init_testLamp(ctx);
 init_radiation(ctx);
+init_objectCulling(ctx);
 init_diagnostics(ctx);
 ctx.info();
 let last = performance.now();

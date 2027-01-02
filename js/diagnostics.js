@@ -1,6 +1,16 @@
 // Optional diagnostics. No scene scans or frame timing when disabled.
 export function init(ctx) {
   const button = ctx.$('diagnosticsToggle');
+  const culling = document.createElement('button');
+  culling.type = 'button';
+  culling.textContent = 'Föremålsculling: på';
+  culling.setAttribute('aria-pressed', 'true');
+  button.after(culling);
+  culling.onclick = () => {
+    ctx.objectCullingEnabled = ctx.objectCullingEnabled === false;
+    culling.textContent = 'Föremålsculling: ' + (ctx.objectCullingEnabled ? 'på' : 'av');
+    culling.setAttribute('aria-pressed', String(ctx.objectCullingEnabled));
+  };
   const panel = document.createElement('div');
   panel.hidden = true;
   panel.setAttribute('role', 'region');
@@ -204,6 +214,10 @@ export function init(ctx) {
       'Rendering (CPU): ' + ms(avg.renderMs),
       'Övrigt (CPU): ' + ms(avg.otherMs),
       'Renderade trianglar: ' + fmt(info.render.triangles),
+      ctx.objectCullingStats?.active
+        ? 'Skymda föremål: ' + fmt(ctx.objectCullingStats.hidden) + '/' + fmt(ctx.objectCullingStats.tested) +
+          ' · ' + ms(ctx.objectCullingStats.ms) + ' · ytor: ' + fmt(ctx.objectCullingStats.rectangles)
+        : 'Föremålsculling: ' + (ctx.objectCullingEnabled === false ? 'av' : 'vilande'),
       'Skuggkartor: ' + (ctx.renderer.shadowMap.enabled ? fmt(shadowUpdates) + '/s' : 'av'),
       'GPU-geometrier: ' +
         fmt(info.memory.geometries) +
