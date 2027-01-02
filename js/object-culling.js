@@ -1,5 +1,5 @@
 // Conservative render-only occlusion for placed objects. Never changes simulation.
-export function rectangleCoversBox(rect, eye, min, max) {
+export function rectangleCoversBox(rect, eye, min, max, forward = null, near = 0) {
   const {axis, u, v, plane, lo, hi, facing}=rect;
   const delta=eye[axis]-plane;
   if (Math.abs(delta)<0.001 || (facing && delta*facing<=0)) return false;
@@ -9,6 +9,7 @@ export function rectangleCoversBox(rect, eye, min, max) {
     const p=[i&1?max[0]:min[0],i&2?max[1]:min[1],i&4?max[2]:min[2]];
     const t=delta/(eye[axis]-p[axis]);
     const a=eye[u]+t*(p[u]-eye[u]), b=eye[v]+t*(p[v]-eye[v]);
+    if(forward && t*((p[0]-eye[0])*forward[0]+(p[1]-eye[1])*forward[1]+(p[2]-eye[2])*forward[2])<=near+0.002)return false;
     if(a<=lo[0]+0.002||a>=hi[0]-0.002||b<=lo[1]+0.002||b>=hi[1]-0.002)return false;
   }
   return true;
@@ -24,7 +25,7 @@ export function init(ctx) {
   const {THREE}=ctx;
   let world=null, rectangles=[];
   const box=new THREE.Box3(), frustum=new THREE.Frustum(), matrix=new THREE.Matrix4();
-  const eye=new THREE.Vector3(), vertices=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()];
+  const eye=new THREE.Vector3(), direction=new THREE.Vector3(), vertices=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()];
   const normal=new THREE.Vector3(), edge=new THREE.Vector3();
   const visible=(o)=>{for(;o;o=o.parent)if(!o.visible)return false;return true;};
   function opaque(m){
@@ -81,14 +82,14 @@ export function init(ctx) {
   function renderWithObjectCulling(render){
     const stats={tested:0,hidden:0,rectangles:0,ms:0,active:false};
     ctx.objectCullingStats=stats;
-    if(!enabled()||!ctx.world||ctx.mode!=='walk'||ctx.busy||ctx.renderer.shadowMap.enabled)return render();
+    if(!enabled()||!ctx.camera.isPerspectiveCamera||!ctx.world||ctx.mode!=='walk'||ctx.busy||ctx.renderer.shadowMap.enabled)return render();
     const start=performance.now(), hidden=[];
     try{
       if(world!==ctx.world)rebuild();
       stats.rectangles=rectangles.length;stats.active=true;
       ctx.camera.updateWorldMatrix(true,false);
       ctx.camera.getWorldPosition(eye);
-      const e=eye.toArray();
+      const e=eye.toArray(), forward=ctx.camera.getWorldDirection(direction).toArray();
       frustum.setFromProjectionMatrix(matrix.multiplyMatrices(ctx.camera.projectionMatrix,ctx.camera.matrixWorldInverse));
       const usable=rectangles.filter(r=>visible(r.node)&&opaque(r.node.material));
       for(const item of ctx.placed.values()){
@@ -105,7 +106,7 @@ export function init(ctx) {
         if(!frustum.intersectsBox(box))continue; // Three already handles this case.
         stats.tested++;
         const min=box.min.toArray(),max=box.max.toArray();
-        if(usable.some(r=>rectangleCoversBox(r,e,min,max))){
+        if(usable.some(r=>rectangleCoversBox(r,e,min,max,forward,ctx.camera.near))){
           hidden.push(item.node);item.node.visible=false;stats.hidden++;
         }
       }

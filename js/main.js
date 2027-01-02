@@ -33,7 +33,7 @@ import { init as init_testLamp } from './test-lamp.js?v=local-lights3';
 import { init as init_modelProperties } from './model-properties.js?v=collision1';
 import { init as init_diagnostics } from './diagnostics.js?v=culling1';
 import { runFrame } from './frame.js?v=culling1';
-import { init as init_objectCulling } from './object-culling.js?v=1';
+import { init as init_objectCulling } from './object-culling.js?v=2';
 const ctx = {
   THREE,
   GLTFLoader,

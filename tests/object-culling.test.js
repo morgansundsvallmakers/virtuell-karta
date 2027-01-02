@@ -12,3 +12,7 @@ test('only complementary triangles make an occluder',()=>{
  assert.ok(rectangleFromPair({...r,mask:7},{...r,mask:14}));
  assert.equal(rectangleFromPair({...r,mask:7},{...r,mask:11}),null);
 });
+
+test('near-plane clipped wall must not hide objects',()=>{
+ assert.equal(rectangleCoversBox(r,[0,0,.01],[-.5,-.5,-3],[.5,.5,-2],[0,0,-1],.05),false);
+});
